@@ -1274,16 +1274,17 @@ async function renderSpikLijst(){
   const g = spik && spik.geheim; if(!g) return;
   const vraag = (label)=>{
     const b = document.createElement('button'); b.type='button'; b.className='btn outline'; b.style.width='100%'; b.textContent = label;
-    b.addEventListener('click', ()=>{ const k = prompt('Plak de Spik-sleutel van de laptop'); if(k){ lsSet('gezinshub-spik-sleutel', k.trim()); renderSpikLijst(); } });
+    b.addEventListener('click', ()=>{ const k = prompt('Typ de Spik-code van de laptop'); if(k){ lsSet('gezinshub-spik-sleutel', k.trim()); renderSpikLijst(); } });
     box.appendChild(b);
   };
   const k = lsGet('gezinshub-spik-sleutel');
-  if(!k){ vraag('Sleutel invoeren'); return; }
+  if(!k){ vraag('Code invoeren'); return; }
   let d;
   try{
-    const key = await crypto.subtle.importKey('raw', b64Bytes(k), 'AES-GCM', false, ['decrypt']);
+    const ruw = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(k.toLowerCase().replace(/[^a-z0-9]/g,'')));
+    const key = await crypto.subtle.importKey('raw', ruw, 'AES-GCM', false, ['decrypt']);
     d = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM', iv:b64Bytes(g.iv)}, key, b64Bytes(g.data))));
-  }catch(err){ box.innerHTML = ''; vraag('Sleutel klopt niet, opnieuw invoeren'); return; }
+  }catch(err){ box.innerHTML = ''; vraag('Code klopt niet, opnieuw invoeren'); return; }
   const rij = (a, b)=>`<div style="display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--border);"><span>${escapeHtml(a)}</span><span style="color:var(--muted);white-space:nowrap;">${escapeHtml(b||'')}</span></div>`;
   box.innerHTML = (d.ronde||[]).map(r=>rij(r,'')).join('')
     + ((d.eindjes||[]).length ? `<details style="margin-top:6px;"><summary>Eindjes (${d.eindjes.length})</summary>${d.eindjes.map(e=>rij(e.wat, e.wanneer)).join('')}</details>` : '');
