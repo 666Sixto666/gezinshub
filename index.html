@@ -631,6 +631,7 @@
       <div class="card" id="spikCard" style="display:none;">
         <h3>Spik<span class="sub" id="spikSub"></span></h3>
         <div id="spikBody" style="font-size:14px;margin-bottom:10px;"></div>
+        <div id="spikLijst" style="font-size:13.5px;margin-bottom:10px;"></div>
         <button type="button" class="btn outline" id="spikSeenBtn" style="width:100%;">Gezien</button>
       </div>
       <div class="card">
@@ -999,7 +1000,7 @@ function vandaagIso(){ return fmtDate(new Date()); }
 
 // ---------- versie en meldingen ----------
 // De versie staat onder Instellingen: zo is op de iPhone meteen te zien of de nieuwste versie geladen is.
-const APP_VERSIE = 'v14 · 28 november 2026';
+const APP_VERSIE = 'v15 · 28 november 2026';
 document.getElementById('appVersie').textContent = 'Gezinshub ' + APP_VERSIE;
 let toastTimer = null;
 function toast(msg, isErr, undo){
@@ -1266,6 +1267,27 @@ async function loadSpik(){
   }catch(err){ spik = null; }
   renderSpik();
 }
+// De ochtendronde en eindjes staan versleuteld in spik.json; enkel het toestel met Toms sleutel kan ze lezen.
+const b64Bytes = (s)=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')), c=>c.charCodeAt(0));
+async function renderSpikLijst(){
+  const box = document.getElementById('spikLijst'); box.innerHTML = '';
+  const g = spik && spik.geheim; if(!g) return;
+  const vraag = (label)=>{
+    const b = document.createElement('button'); b.type='button'; b.className='btn outline'; b.style.width='100%'; b.textContent = label;
+    b.addEventListener('click', ()=>{ const k = prompt('Plak de Spik-sleutel van de laptop'); if(k){ lsSet('gezinshub-spik-sleutel', k.trim()); renderSpikLijst(); } });
+    box.appendChild(b);
+  };
+  const k = lsGet('gezinshub-spik-sleutel');
+  if(!k){ vraag('Sleutel invoeren'); return; }
+  let d;
+  try{
+    const key = await crypto.subtle.importKey('raw', b64Bytes(k), 'AES-GCM', false, ['decrypt']);
+    d = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM', iv:b64Bytes(g.iv)}, key, b64Bytes(g.data))));
+  }catch(err){ box.innerHTML = ''; vraag('Sleutel klopt niet, opnieuw invoeren'); return; }
+  const rij = (a, b)=>`<div style="display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--border);"><span>${escapeHtml(a)}</span><span style="color:var(--muted);white-space:nowrap;">${escapeHtml(b||'')}</span></div>`;
+  box.innerHTML = (d.ronde||[]).map(r=>rij(r,'')).join('')
+    + ((d.eindjes||[]).length ? `<details style="margin-top:6px;"><summary>Eindjes (${d.eindjes.length})</summary>${d.eindjes.map(e=>rij(e.wat, e.wanneer)).join('')}</details>` : '');
+}
 function renderSpik(){
   const card = document.getElementById('spikCard'); if(!card) return;
   const n = spik ? Number(spik.punten) : 0, dr = spik ? Number(spik.dringend) || 0 : 0;
@@ -1274,6 +1296,7 @@ function renderSpik(){
   if(!toon) return;
   document.getElementById('spikSub').textContent = 'Losse eindjes van ' + fmtDayMonth(spik.datum);
   document.getElementById('spikBody').textContent = `${n} ${n>1?'punten':'punt'} deze week` + (dr ? `, waarvan ${dr} dringend` : '') + '. Open Spik in Claude.';
+  renderSpikLijst();
 }
 document.getElementById('spikSeenBtn').addEventListener('click', ()=>{ if(spik) lsSet('gezinshub-spik-gezien', spik.datum); renderSpik(); });
 
