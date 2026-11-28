@@ -267,6 +267,8 @@
   .c-edit-actions button{flex:1;}
   .shop-item{display:flex;align-items:center;gap:11px;padding:11px 13px;background:var(--surface);border:1px solid var(--border);border-radius:12px;margin-bottom:8px;box-shadow:0 1px 3px rgba(31,92,86,0.05);transition:box-shadow .15s ease, opacity .15s ease, background .15s ease;}
   .shop-item .txt{flex:1;font-size:14px;font-weight:500;}
+  .shop-item .okay{display:block;font-size:11.5px;font-weight:600;color:var(--primary);margin-top:2px;}
+  .shop-item.done .okay{display:none;}
   .shop-item.done{background:var(--bg);box-shadow:none;opacity:0.7;}
   .shop-item.done .txt{text-decoration:line-through;color:var(--muted);font-weight:400;}
   .todo-item input[type=checkbox], .shop-item input[type=checkbox]{
@@ -997,7 +999,7 @@ function vandaagIso(){ return fmtDate(new Date()); }
 
 // ---------- versie en meldingen ----------
 // De versie staat onder Instellingen: zo is op de iPhone meteen te zien of de nieuwste versie geladen is.
-const APP_VERSIE = 'v13 · 25 november 2026';
+const APP_VERSIE = 'v14 · 28 november 2026';
 document.getElementById('appVersie').textContent = 'Gezinshub ' + APP_VERSIE;
 let toastTimer = null;
 function toast(msg, isErr, undo){
@@ -1116,14 +1118,14 @@ function attachListeners(){
     ()=>{ boekDenied = true; boek = []; renderKid(); });
   onValue(metaRef, snap=>{ meta = snap.val() || {}; renderTodayOverview(); renderConSug(); }, ()=>{});
   renderTodoOwnerGate();
-  loadDeals(); loadSpik(); lastDealsLoad = Date.now();
+  loadDeals(), loadOkay(); loadSpik(); lastDealsLoad = Date.now();
 }
 // app terug naar voor (iPhone houdt ze vaak dagen open): Vandaag opnieuw opbouwen
 document.addEventListener('visibilitychange', ()=>{
   if(document.visibilityState==='hidden'){ writeSeen(Date.now()); return; }
   if(document.visibilityState!=='visible' || !auth.currentUser) return;
   prevSeen = readSeen(); renderHome(); renderTodayOverview(); renderHomeMoney(); renderKid(); renderNew(); renderChores();
-  if(Date.now()-lastDealsLoad > 60*60*1000){ lastDealsLoad = Date.now(); loadDeals(); loadSpik(); }
+  if(Date.now()-lastDealsLoad > 60*60*1000){ lastDealsLoad = Date.now(); loadDeals(), loadOkay(); loadSpik(); }
 });
 
 // ---------- tabs ----------
@@ -3950,6 +3952,24 @@ function afdelingOf(tekst){
   return '🛍️ Overig';
 }
 const favKey = (t)=>String(t||'').trim().toLowerCase();
+
+// okay.json staat naast de app (openbare Okay-promo's). Het vergelijken gebeurt hier, op het toestel.
+let okay = null;
+async function loadOkay(){
+  try{
+    const res = await fetch('okay.json?_=' + Date.now(), {cache:'no-store'});
+    okay = res.ok ? await res.json() : null;
+  }catch(err){ okay = null; }
+  renderShoppingList();
+}
+function okayPromo(tekst){
+  const vandaag = fmtDate(new Date());
+  if(!okay || vandaag > okay.tot || vandaag < okay.van) return null;
+  const plat = (s)=>' ' + String(s||'').toLowerCase().replace(/[^a-z0-9à-ÿ&]+/g,' ').trim() + ' ';
+  const t = plat(tekst);
+  // hele woorden, enkelvoud of meervoud: "boter" past niet op "boterhammen"
+  return (okay.promos||[]).find(p=>(p.woorden||[]).some(w=>['','s','en'].some(e=>t.includes(plat(w).trimEnd() + e + ' ')))) || null;
+}
 function renderShopFavs(){
   const wrap = document.getElementById('shopFavs'); if(!wrap) return;
   if(shopFavDenied || !shopFavs.length){ wrap.innerHTML = shopFavDenied ? '' : '<div class="fav-wrap"><span class="lbl">☆ = vast item, met één tik terug op de lijst.</span></div>'; return; }
@@ -3959,7 +3979,7 @@ function renderShopFavs(){
   wrap.innerHTML = '<div class="fav-wrap"><span class="lbl">⭐ Vaste items:</span></div>';
   const box = wrap.firstElementChild;
   avail.forEach(f=>{
-    const b = document.createElement('button'); b.type='button'; b.className='fav-chip'; b.textContent = '+ ' + f.tekst;
+    const b = document.createElement('button'); b.type='button'; b.className='fav-chip'; b.textContent = '+ ' + f.tekst + (okayPromo(f.tekst) ? ' · promo' : '');
     b.addEventListener('click', ()=>{ pushMine(shoppingListRef, { tekst: f.tekst, done:false }); });
     box.appendChild(b);
   });
@@ -3975,6 +3995,13 @@ function shopRow(i){
   cb.addEventListener('change', ()=>{ update(ref(db, hhPath+'/shoppingList/'+i.id), {done:cb.checked}); });
   const txt = document.createElement('div'); txt.className='txt'; txt.textContent = i.tekst; txt.style.cursor='pointer';
   txt.addEventListener('click', ()=>{ update(ref(db, hhPath+'/shoppingList/'+i.id), {done:!i.done}); });
+  // enkel bij vaste items (★), anders te veel ruis
+  const pr = shopFavs.some(f=>favKey(f.tekst)===favKey(i.tekst)) ? okayPromo(i.tekst) : null;
+  if(pr){
+    const o = document.createElement('span'); o.className='okay';
+    o.textContent = `Okay: ${pr.naam}, ${pr.korting} t.e.m. ${fmtDayMonth(okay.tot)}`;
+    txt.appendChild(o);
+  }
   row.appendChild(cb); row.appendChild(txt);
   if(!shopFavDenied){
     const isFav = shopFavs.some(f=>favKey(f.tekst)===favKey(i.tekst));
