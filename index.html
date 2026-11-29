@@ -536,6 +536,22 @@
   .kid-ago{font-size:13px;line-height:1.45;margin-bottom:8px;cursor:pointer;}
   .kid-ago b{color:var(--p-remon);}
   .kid-boek-link{display:flex;align-items:center;justify-content:space-between;font-size:13px;font-weight:600;color:var(--primary);cursor:pointer;}
+  .en-card{cursor:pointer;}
+  .en-row{display:flex;justify-content:space-between;align-items:flex-start;gap:12px;}
+  .en-main{font-weight:700;font-size:15px;}
+  .en-why{font-size:12.5px;color:var(--muted);margin-top:3px;line-height:1.4;}
+  .en-zon{text-align:right;font-size:12px;color:var(--muted);white-space:nowrap;line-height:1.55;}
+  .en-zon b{color:var(--ink);font-weight:600;}
+  .en-stat{font-size:11.5px;color:var(--muted);margin-top:8px;}
+  .en-lines .r{display:flex;justify-content:space-between;gap:10px;padding:7px 0;border-top:1px solid var(--border);font-size:13.5px;}
+  .en-lines .r:first-child{border-top:none;padding-top:0;}
+  .en-lines .r span:last-child{font-weight:600;white-space:nowrap;}
+  .en-tip{font-size:12.5px;margin-top:10px;padding-top:9px;border-top:1px solid var(--border);color:var(--muted);}
+  .en-chart svg{display:block;width:100%;height:auto;}
+  .en-bar{fill:var(--accent);} .en-bar.nu{fill:var(--primary);}
+  .en-ax{fill:var(--muted);font-size:10px;font-family:'Inter',system-ui,sans-serif;}
+  .en-leeg{font-size:13px;color:var(--muted);}
+  .en-note{font-size:12px;color:var(--muted);margin:2px 6px 12px;}
   .boek-top{display:flex;align-items:center;gap:12px;margin:2px 2px 14px;}
   .boek-top .d{font-family:'Space Grotesk',system-ui,sans-serif;font-size:22px;font-weight:700;}
   .boek-top .s{font-size:12.5px;color:var(--muted);margin-top:2px;}
@@ -647,6 +663,10 @@
         <h3>Te doen</h3>
         <div id="homeTodo"></div>
       </div>
+      <div class="card en-card" id="energieCard" role="button" tabindex="0" style="display:none;">
+        <h3>Energie</h3>
+        <div id="energieBody"></div>
+      </div>
       <div class="home-section-label">Geld</div>
       <div class="card money-card" id="homeMoneyCard" style="display:none;"><div id="homeMoney"></div></div>
       <div class="card" id="homeGeldCard" style="display:none;">
@@ -675,6 +695,14 @@
         <button class="btn outline" id="logoutLink" type="button" style="width:100%;">Uitloggen</button>
         <div id="appVersie" style="font-size:11.5px;color:var(--muted);margin-top:10px;text-align:center;"></div>
       </div>
+    </section>
+    <section id="panel-energie" class="panel">
+      <div class="boek-top"><button type="button" class="icon-btn" id="energieBack" aria-label="Terug">‹</button><div><div class="d">Energie</div><div class="s" id="energieSub"></div></div></div>
+      <div class="card"><h3>Advies</h3><div id="enAdvies"></div></div>
+      <div class="card"><h3>Zon vandaag<span class="sub" id="enUurSub"></span></h3><div class="en-chart" id="enUren"></div></div>
+      <div class="card"><h3>Zon deze week<span class="sub" id="enWeekSub"></span></h3><div class="en-chart" id="enWeek"></div></div>
+      <div class="card"><h3>Prijzen<span class="sub" id="enPrijsSub"></span></h3><div class="en-lines" id="enPrijzen"></div></div>
+      <div class="en-note">Zonder P1-dongle: verbruik van het huis is geschat (350 W).</div>
     </section>
     <section id="panel-boek" class="panel">
       <div class="boek-top"><button type="button" class="icon-btn" id="boekBack" aria-label="Terug">‹</button><div><div class="d" id="boekTitel">Boek</div><div class="s" id="boekSub"></div></div></div>
@@ -1000,7 +1028,7 @@ function vandaagIso(){ return fmtDate(new Date()); }
 
 // ---------- versie en meldingen ----------
 // De versie staat onder Instellingen: zo is op de iPhone meteen te zien of de nieuwste versie geladen is.
-const APP_VERSIE = 'v15 · 28 november 2026';
+const APP_VERSIE = 'v16 · 29 november 2026';
 document.getElementById('appVersie').textContent = 'Gezinshub ' + APP_VERSIE;
 let toastTimer = null;
 function toast(msg, isErr, undo){
@@ -1118,6 +1146,9 @@ function attachListeners(){
     if(document.getElementById('panel-boek').classList.contains('active') && document.getElementById('boekForm').hidden) renderBoek(); },
     ()=>{ boekDenied = true; boek = []; renderKid(); });
   onValue(metaRef, snap=>{ meta = snap.val() || {}; renderTodayOverview(); renderConSug(); }, ()=>{});
+  // v16: energie. Enkel nu en prijzen live; de dagen pas als het paneel opengaat.
+  onValue(energieNuRef, snap=>{ energieNu = snap.val(); renderEnergie(); }, ()=>{ energieNu = null; renderEnergie(); });
+  onValue(energiePrijzenRef, snap=>{ energiePrijzen = snap.val(); renderEnergie(); }, ()=>{ energiePrijzen = null; renderEnergie(); });
   renderTodoOwnerGate();
   loadDeals(), loadOkay(); loadSpik(); lastDealsLoad = Date.now();
 }
@@ -1134,7 +1165,7 @@ document.addEventListener('visibilitychange', ()=>{
 function showPanel(name){
   document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
   document.getElementById('panel-'+name).classList.add('active');
-  const navName = name==='con' ? 'bud' : name==='boek' ? 'home' : name;
+  const navName = name==='con' ? 'bud' : (name==='boek' || name==='energie') ? 'home' : name;
   document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active', b.dataset.tab===navName));
   if(name==='cal'){ document.getElementById('photoWeekStart').value = mondayOf(fmtDate(new Date())); if(editingEv) setNewEvOpen(false); }
   if(name==='settings'){ renderSettings(); }
@@ -3593,9 +3624,11 @@ function renderContracts(){
 
 // ---------- weer (v11) ----------
 // Open-Meteo, gratis en zonder sleutel. Enkel de gemeente (Willebroek), geen adres. Eén keer per uur opgehaald.
-const WX_URL = 'https://api.open-meteo.com/v1/forecast?latitude=51.06&longitude=4.36&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Europe%2FBrussels&forecast_days=2';
+const WX_URL = 'https://api.open-meteo.com/v1/forecast?latitude=51.06&longitude=4.36&current=temperature_2m&daily=weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max&timezone=Europe%2FBrussels&forecast_days=2';
 let wxData = null, wxBusy = false;
-try{ const c = JSON.parse(lsGet('gezinshub-wx')||'null'); if(c && Date.now() - c.t < 3600000) wxData = c; }catch(e){}
+// cache zonder 'current' (van vóór v16) telt niet: dan opnieuw ophalen, met de huidige temperatuur erbij
+function wxCache(){ try{ const c = JSON.parse(lsGet('gezinshub-wx')||'null'); if(c && c.current && Date.now() - c.t < 3600000 && (!wxData || c.t > wxData.t)) wxData = c; }catch(e){} }
+wxCache();
 function wxIcon(c){ return c===0 ? '☀️' : c<=2 ? '🌤️' : c===3 ? '☁️' : c<=48 ? '🌫️' : c<=57 ? '🌦️' : c<=67 ? '🌧️' : c<=77 ? '🌨️' : c<=82 ? '🌦️' : c<=86 ? '🌨️' : '⛈️'; }
 function renderWx(){
   const el = document.getElementById('homeWx'); if(!el) return;
@@ -3606,13 +3639,230 @@ function renderWx(){
   el.textContent = `${avond ? 'Morgen' : 'Vandaag'} ${wxIcon(d.weather_code[i])} ${Math.round(d.temperature_2m_min[i])}° tot ${Math.round(d.temperature_2m_max[i])}°` + (regen >= 30 ? ` · ${regen}% kans op regen` : '');
 }
 function wxTick(){
-  renderWx();
+  wxCache(); renderWx(); renderEnergie();
   if(wxBusy || (wxData && Date.now() - wxData.t < 3600000)) return;
   wxBusy = true;
   fetch(WX_URL).then(r=>r.ok ? r.json() : null).then(j=>{
-    if(j && j.daily){ wxData = {t: Date.now(), daily: j.daily}; lsSet('gezinshub-wx', JSON.stringify(wxData)); renderWx(); }
+    if(j && j.daily){ wxData = {t: Date.now(), daily: j.daily, current: j.current || {}}; lsSet('gezinshub-wx', JSON.stringify(wxData)); renderWx(); renderEnergie(); }
   }).catch(()=>{}).finally(()=>{ wxBusy = false; });
 }
+
+// ---------- energie (v16): zon op het dak, verwarmen met airco of cv ----------
+// De brug op de laptop schrijft energie/nu, energie/dag/<datum> en energie/prijzen (Energie/01_Dataformaat.md); de app leest enkel.
+// Het advies wordt hier berekend: logica letterlijk uit Energie/advies.js (getest in test.mjs), met de buitentemperatuur van het weer hierboven.
+// Geen energiedata of weigeren de regels het pad: de kaart verdwijnt netjes.
+const energieNuRef = ref(db, hhPath + '/energie/nu');
+const energiePrijzenRef = ref(db, hhPath + '/energie/prijzen');
+let energieNu = null, energiePrijzen = null, energieDagen = null;
+const EN_BASIS_W = 350, EN_KETEL = 0.92, EN_VERS_MS = 5*60000;
+const EN_STANDAARD = {afnameCt: 36.4, injectieCt: 8.7, gasCt: 12.5};
+
+// --- begin overgenomen uit Energie/advies.js ---
+const STANDAARD_COP_TABEL = [
+  [-7, 2.2],
+  [-2, 2.7],
+  [2, 3.1],
+  [7, 3.9],
+  [12, 4.6],
+  [15, 5.0],
+];
+
+function interpoleerCop(temp, tabel) {
+  if (temp <= tabel[0][0]) return tabel[0][1];
+  const laatste = tabel[tabel.length - 1];
+  if (temp >= laatste[0]) return laatste[1];
+
+  for (let i = 0; i < tabel.length - 1; i += 1) {
+    const [t1, c1] = tabel[i];
+    const [t2, c2] = tabel[i + 1];
+    if (temp >= t1 && temp <= t2) {
+      return c1 + ((c2 - c1) * (temp - t1)) / (t2 - t1);
+    }
+  }
+  return laatste[1];
+}
+
+const komma = (getal) => getal.toFixed(1).replace('.', ',');
+const temperatuur = (getal) =>
+  Number.isInteger(getal) ? String(getal) : komma(getal);
+
+function advies(inv) {
+  const {
+    buitenTemp,
+    elekPrijs,
+    gasPrijs,
+    injectie,
+    rendementKetel = 0.95,
+    overschotW = 0,
+    aircoW = 900,
+    copTabel = STANDAARD_COP_TABEL,
+    maandPiekW = Infinity,
+    huidigKwartierW = 0,
+  } = inv;
+
+  const cop = interpoleerCop(buitenTemp, copTabel);
+  const kostGas = gasPrijs / rendementKetel;
+  const dekking = Math.min(1, overschotW / aircoW);
+  const stroomprijs = dekking * injectie + (1 - dekking) * elekPrijs;
+  const kostAirco = stroomprijs / cop;
+  const keuze = kostAirco < kostGas ? 'airco' : 'gas';
+  const nieuwVermogen = huidigKwartierW + aircoW * (1 - dekking);
+  const piek = nieuwVermogen > maandPiekW && nieuwVermogen > 2500;
+  const breakEvenCop = elekPrijs / kostGas;
+
+  let reden;
+  if (dekking >= 1) {
+    reden = 'Zon dekt de airco';
+  } else if (keuze === 'airco') {
+    reden = `Airco goedkoper bij ${temperatuur(buitenTemp)} graden (COP ${komma(cop)})`;
+  } else if (buitenTemp <= 2) {
+    reden = `Te koud: airco haalt COP ${komma(cop)}, gas is goedkoper`;
+  } else {
+    reden = `Airco haalt COP ${komma(cop)}, gas is goedkoper`;
+  }
+
+  return {
+    keuze,
+    kostGas,
+    kostAirco,
+    cop,
+    dekking,
+    breakEvenCop,
+    piek,
+    reden,
+  };
+}
+
+function boilerAdvies({ overschotW, boilerW = 2400 }) {
+  const drempelW = boilerW * 0.8;
+  const aan = overschotW >= drempelW;
+  return {
+    aan,
+    reden: aan
+      ? `Boiler aan: ${overschotW} W overschot haalt de drempel van ${drempelW} W`
+      : `Boiler uit: ${overschotW} W overschot blijft onder de drempel van ${drempelW} W`,
+  };
+}
+// --- einde overgenomen uit Energie/advies.js ---
+
+// buitentemperatuur nu (afgerond op een graad), uit dezelfde Open-Meteo-oproep als het weer; anders het gemiddelde van vandaag
+function enBuitenTemp(){
+  const c = wxData && wxData.current;
+  if(c && typeof c.temperature_2m === 'number') return Math.round(c.temperature_2m);
+  const d = wxData && wxData.daily;
+  if(d && d.time && d.time[0] !== undefined) return Math.round((d.temperature_2m_min[0] + d.temperature_2m_max[0]) / 2);
+  return null;
+}
+function enGeldig(){ return !!energieNu && typeof energieNu === 'object'; }
+function enVers(){ return enGeldig() && typeof energieNu.t === 'number' && Date.now() - energieNu.t <= EN_VERS_MS; }
+function enPrijzen(){
+  const p = energiePrijzen;
+  const ok = p && ['afnameCt','injectieCt','gasCt'].every(k=>typeof p[k] === 'number' && p[k] > 0);
+  return ok ? {...p, standaard: false} : {...EN_STANDAARD, standaard: true};
+}
+function enOverschot(){ return (enVers() && !energieNu.slaapt) ? Math.max(0, Math.round((+energieNu.zonW || 0) - EN_BASIS_W)) : 0; }
+function enBereken(){
+  const temp = enBuitenTemp(); if(temp === null) return null;
+  const p = enPrijzen(), overschotW = enOverschot();
+  const a = advies({buitenTemp: temp, elekPrijs: p.afnameCt/100, gasPrijs: p.gasCt/100, injectie: p.injectieCt/100, rendementKetel: EN_KETEL, overschotW});
+  return {a, p, temp, overschotW};
+}
+const enKomma = (x, n=1) => (+x).toFixed(n).replace('.', ',');
+function enTijd(t){
+  const d = new Date(t), u = String(d.getHours()).padStart(2,'0') + ':' + String(d.getMinutes()).padStart(2,'0');
+  return fmtDate(d) === vandaagIso() ? 'om ' + u : 'op ' + d.getDate() + '/' + (d.getMonth()+1) + ' om ' + u;
+}
+function enStatus(){
+  if(energieNu.slaapt) return 'Panelen slapen';
+  if(!enVers()) return typeof energieNu.t === 'number' ? 'Laatst bijgewerkt ' + enTijd(energieNu.t) : 'Laatst bijgewerkt: onbekend';
+  return '';
+}
+function enHoofd(r){ return r ? (r.a.keuze === 'airco' ? 'Verwarm met de airco' : 'Verwarm met de cv') : 'Advies volgt met het weer'; }
+
+function renderEnergie(){
+  const card = document.getElementById('energieCard'); if(!card) return;
+  if(!enGeldig()){ card.style.display = 'none'; if(document.getElementById('panel-energie').classList.contains('active')) showPanel('home'); return; }
+  card.style.display = '';
+  const r = enBereken(), stat = enStatus();
+  const zonW = energieNu.slaapt ? 0 : Math.round(+energieNu.zonW || 0);
+  document.getElementById('energieBody').innerHTML =
+    `<div class="en-row"><div><div class="en-main">${enHoofd(r)}</div>${r ? `<div class="en-why">${escapeHtml(r.a.reden)}</div>` : ''}</div>` +
+    `<div class="en-zon"><b>${zonW} W</b> nu<br><b>${enKomma(+energieNu.zonVandaagKWh || 0)} kWh</b> vandaag</div></div>` +
+    (stat ? `<div class="en-stat">${stat}</div>` : '');
+  if(document.getElementById('panel-energie').classList.contains('active')) renderEnergiePaneel();
+}
+setInterval(()=>{ if(enGeldig()) renderEnergie(); }, 60000);   // "laatst bijgewerkt" verschijnt ook zonder nieuwe meting
+
+function enLaadDagen(){
+  const dagen = [0,1,2,3,4,5,6].map(i=>addDays(vandaagIso(), -i));
+  Promise.all(dagen.map(d=>get(ref(db, hhPath + '/energie/dag/' + d)).then(s=>[d, s.val()]).catch(()=>[d, null])))
+    .then(rs=>{ energieDagen = Object.fromEntries(rs); renderEnergiePaneel(); });
+}
+function enStaven(waarden, labels, opts){
+  // eenvoudige staafjes in inline SVG; opts.nu = index die de primaire kleur krijgt, opts.boven = tekst boven elke staaf
+  const W = 340, H = 120, onder = 16, boven = opts.boven ? 14 : 4, n = waarden.length, stap = W / n, b = Math.max(4, stap * 0.62);
+  const max = Math.max(opts.min || 1, ...waarden);
+  let s = `<svg viewBox="0 0 ${W} ${H}" role="img" aria-label="${opts.aria}">`;
+  waarden.forEach((v, i)=>{
+    const h = Math.round((H - onder - boven) * v / max), x = i * stap + (stap - b) / 2, y = H - onder - h;
+    s += `<rect class="en-bar${i === opts.nu ? ' nu' : ''}" x="${x.toFixed(1)}" y="${y}" width="${b.toFixed(1)}" height="${Math.max(h, v > 0 ? 1 : 0)}" rx="2"></rect>`;
+    if(opts.boven && v > 0) s += `<text class="en-ax" x="${(i*stap + stap/2).toFixed(1)}" y="${y - 3}" text-anchor="middle">${opts.boven(v)}</text>`;
+    if(labels[i]) s += `<text class="en-ax" x="${(i*stap + stap/2).toFixed(1)}" y="${H - 3}" text-anchor="middle">${labels[i]}</text>`;
+  });
+  return s + '</svg>';
+}
+function renderEnergiePaneel(){
+  if(!enGeldig()) return;
+  const vandaag = vandaagIso(), r = enBereken(), stat = enStatus();
+  document.getElementById('energieSub').textContent = stat || ('Bijgewerkt ' + enTijd(energieNu.t));
+  // advies met de cijfers
+  let h = `<div class="en-main">${enHoofd(r)}</div>`;
+  if(r){
+    const a = r.a;
+    h += `<div class="en-why" style="margin-bottom:10px;">${escapeHtml(a.reden)}</div><div class="en-lines">` +
+      `<div class="r"><span>Warmte met cv</span><span>${enKomma(a.kostGas*100)} c€/kWh</span></div>` +
+      `<div class="r"><span>Warmte met airco</span><span>${enKomma(a.kostAirco*100)} c€/kWh</span></div>` +
+      `<div class="r"><span>COP bij ${r.temp}°</span><span>${enKomma(a.cop)}</span></div>` +
+      `<div class="r"><span>Omslag-COP</span><span>${enKomma(a.breakEvenCop)}</span></div>` +
+      `<div class="r"><span>Zonoverschot (geschat)</span><span>${r.overschotW} W</span></div></div>`;
+    if(r.overschotW > 0) h += `<div class="en-tip">${escapeHtml(boilerAdvies({overschotW: r.overschotW}).reden)}</div>`;
+  }
+  document.getElementById('enAdvies').innerHTML = h;
+  // zon vandaag per uur
+  const dag = energieDagen && energieDagen[vandaag];
+  const uren = (dag && dag.uren) || {}, sleutels = Object.keys(uren).map(Number).filter(u=>u>=0 && u<=23 && +uren[u] > 0);
+  const kwhVandaag = (dag && typeof dag.kwh === 'number') ? dag.kwh : (+energieNu.zonVandaagKWh || 0);
+  document.getElementById('enUurSub').textContent = enKomma(kwhVandaag) + ' kWh' + (dag && dag.piekW ? ' · piek ' + Math.round(dag.piekW) + ' W' : '');
+  if(!energieDagen) document.getElementById('enUren').innerHTML = '<div class="en-leeg">Laden…</div>';
+  else if(!sleutels.length) document.getElementById('enUren').innerHTML = '<div class="en-leeg">Nog geen uurgegevens.</div>';
+  else {
+    const lo = Math.min(8, ...sleutels), hi = Math.max(18, ...sleutels), w = [], l = [];
+    for(let u = lo; u <= hi; u++){ w.push(+uren[u] || 0); l.push(u % 2 === 0 ? String(u) : ''); }
+    document.getElementById('enUren').innerHTML = enStaven(w, l, {aria: 'Zon per uur in Wh', min: 100, nu: new Date().getHours() - lo});
+  }
+  // zon deze week (kWh per dag, oudste links)
+  if(!energieDagen){ document.getElementById('enWeek').innerHTML = '<div class="en-leeg">Laden…</div>'; document.getElementById('enWeekSub').textContent = ''; }
+  else {
+    const dagen = [6,5,4,3,2,1,0].map(i=>addDays(vandaag, -i));
+    const kwh = dagen.map(d=>{ const x = energieDagen[d]; return (x && typeof x.kwh === 'number') ? x.kwh : (d === vandaag ? (+energieNu.zonVandaagKWh || 0) : 0); });
+    const totaal = kwh.reduce((s, x)=>s + x, 0);
+    document.getElementById('enWeekSub').textContent = enKomma(totaal) + ' kWh';
+    const lbl = dagen.map(d=>['zo','ma','di','wo','do','vr','za'][new Date(d+'T00:00:00').getDay()]);
+    document.getElementById('enWeek').innerHTML = enStaven(kwh, lbl, {aria: 'Zon per dag in kWh', min: 1, nu: 6, boven: v=>enKomma(v)});
+  }
+  // prijzen van de maand
+  const p = enPrijzen();
+  const maand = (!p.standaard && /^\d{4}-\d{2}$/.test(p.maand || '')) ? new Date(p.maand + '-01T00:00:00').toLocaleDateString('nl-BE', {month:'long', year:'numeric'}) : '';
+  document.getElementById('enPrijsSub').textContent = p.standaard ? 'standaardprijzen' : maand;
+  document.getElementById('enPrijzen').innerHTML =
+    `<div class="r"><span>Afname</span><span>${enKomma(p.afnameCt)} c€/kWh</span></div>` +
+    `<div class="r"><span>Injectie</span><span>${enKomma(p.injectieCt)} c€/kWh</span></div>` +
+    `<div class="r"><span>Gas</span><span>${enKomma(p.gasCt)} c€/kWh</span></div>`;
+}
+function openEnergie(){ energieDagen = null; showPanel('energie'); renderEnergiePaneel(); enLaadDagen(); window.scrollTo(0, 0); }
+document.getElementById('energieCard').addEventListener('click', openEnergie);
+document.getElementById('energieCard').addEventListener('keydown', e=>{ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openEnergie(); } });
+document.getElementById('energieBack').addEventListener('click', ()=>showPanel('home'));
 
 // ---------- boek (v12): samen herinneringen bijhouden aan het kind ----------
 // Wat hij nu meemaakt, vergeet hij later grotendeels (zie het weetje van Bauer & Larkina). Het boek onthoudt het voor hem.
