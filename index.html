@@ -644,12 +644,6 @@
         <div class="week-strip" id="homeWeek"></div>
       </div>
       <div id="homeAlert"></div>
-      <div class="card" id="spikCard" style="display:none;">
-        <h3>Spik<span class="sub" id="spikSub"></span></h3>
-        <div id="spikBody" style="font-size:14px;margin-bottom:10px;"></div>
-        <div id="spikLijst" style="font-size:13.5px;margin-bottom:10px;"></div>
-        <button type="button" class="btn outline" id="spikSeenBtn" style="width:100%;">Gezien</button>
-      </div>
       <div class="card">
         <h3>Agenda</h3>
         <div id="homeAgenda"></div>
@@ -1028,7 +1022,7 @@ function vandaagIso(){ return fmtDate(new Date()); }
 
 // ---------- versie en meldingen ----------
 // De versie staat onder Instellingen: zo is op de iPhone meteen te zien of de nieuwste versie geladen is.
-const APP_VERSIE = 'v16 · 29 november 2026';
+const APP_VERSIE = 'v17 · 30 november 2026';
 document.getElementById('appVersie').textContent = 'Gezinshub ' + APP_VERSIE;
 let toastTimer = null;
 function toast(msg, isErr, undo){
@@ -1150,14 +1144,14 @@ function attachListeners(){
   onValue(energieNuRef, snap=>{ energieNu = snap.val(); renderEnergie(); }, ()=>{ energieNu = null; renderEnergie(); });
   onValue(energiePrijzenRef, snap=>{ energiePrijzen = snap.val(); renderEnergie(); }, ()=>{ energiePrijzen = null; renderEnergie(); });
   renderTodoOwnerGate();
-  loadDeals(), loadOkay(); loadSpik(); lastDealsLoad = Date.now();
+  loadDeals(), loadOkay(); lastDealsLoad = Date.now();
 }
 // app terug naar voor (iPhone houdt ze vaak dagen open): Vandaag opnieuw opbouwen
 document.addEventListener('visibilitychange', ()=>{
   if(document.visibilityState==='hidden'){ writeSeen(Date.now()); return; }
   if(document.visibilityState!=='visible' || !auth.currentUser) return;
   prevSeen = readSeen(); renderHome(); renderTodayOverview(); renderHomeMoney(); renderKid(); renderNew(); renderChores();
-  if(Date.now()-lastDealsLoad > 60*60*1000){ lastDealsLoad = Date.now(); loadDeals(), loadOkay(); loadSpik(); }
+  if(Date.now()-lastDealsLoad > 60*60*1000){ lastDealsLoad = Date.now(); loadDeals(), loadOkay(); }
 });
 
 // ---------- tabs ----------
@@ -1288,49 +1282,6 @@ async function loadDeals(){
 }
 let lastDealsLoad = 0;
 
-// ---------- Spik: wekelijkse seintje, enkel op het toestel van Tom ----------
-// spik.json staat naast de app in de repo (openbaar), daarom enkel een datum en twee aantallen, nooit tekst.
-let spik = null;
-async function loadSpik(){
-  try{
-    const res = await fetch('spik.json?_=' + Date.now(), {cache:'no-store'});
-    spik = res.ok ? await res.json() : null;
-  }catch(err){ spik = null; }
-  renderSpik();
-}
-// De ochtendronde en eindjes staan versleuteld in spik.json; enkel het toestel met Toms sleutel kan ze lezen.
-const b64Bytes = (s)=>Uint8Array.from(atob(s.replace(/-/g,'+').replace(/_/g,'/')), c=>c.charCodeAt(0));
-async function renderSpikLijst(){
-  const box = document.getElementById('spikLijst'); box.innerHTML = '';
-  const g = spik && spik.geheim; if(!g) return;
-  const vraag = (label)=>{
-    const b = document.createElement('button'); b.type='button'; b.className='btn outline'; b.style.width='100%'; b.textContent = label;
-    b.addEventListener('click', ()=>{ const k = prompt('Typ de Spik-code van de laptop'); if(k){ lsSet('gezinshub-spik-sleutel', k.trim()); renderSpikLijst(); } });
-    box.appendChild(b);
-  };
-  const k = lsGet('gezinshub-spik-sleutel');
-  if(!k){ vraag('Code invoeren'); return; }
-  let d;
-  try{
-    const ruw = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(k.toLowerCase().replace(/[^a-z0-9]/g,'')));
-    const key = await crypto.subtle.importKey('raw', ruw, 'AES-GCM', false, ['decrypt']);
-    d = JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM', iv:b64Bytes(g.iv)}, key, b64Bytes(g.data))));
-  }catch(err){ box.innerHTML = ''; vraag('Code klopt niet, opnieuw invoeren'); return; }
-  const rij = (a, b)=>`<div style="display:flex;justify-content:space-between;gap:10px;padding:5px 0;border-bottom:1px solid var(--border);"><span>${escapeHtml(a)}</span><span style="color:var(--muted);white-space:nowrap;">${escapeHtml(b||'')}</span></div>`;
-  box.innerHTML = (d.ronde||[]).map(r=>rij(r,'')).join('')
-    + ((d.eindjes||[]).length ? `<details style="margin-top:6px;"><summary>Eindjes (${d.eindjes.length})</summary>${d.eindjes.map(e=>rij(e.wat, e.wanneer)).join('')}</details>` : '');
-}
-function renderSpik(){
-  const card = document.getElementById('spikCard'); if(!card) return;
-  const n = spik ? Number(spik.punten) : 0, dr = spik ? Number(spik.dringend) || 0 : 0;
-  const toon = owner === 'Tom' && n > 0 && spik.datum && addDays(spik.datum, 6) >= fmtDate(new Date()) && lsGet('gezinshub-spik-gezien') !== spik.datum;
-  card.style.display = toon ? 'block' : 'none';
-  if(!toon) return;
-  document.getElementById('spikSub').textContent = 'Losse eindjes van ' + fmtDayMonth(spik.datum);
-  document.getElementById('spikBody').textContent = `${n} ${n>1?'punten':'punt'} deze week` + (dr ? `, waarvan ${dr} dringend` : '') + '. Open Spik in Claude.';
-  renderSpikLijst();
-}
-document.getElementById('spikSeenBtn').addEventListener('click', ()=>{ if(spik) lsSet('gezinshub-spik-gezien', spik.datum); renderSpik(); });
 
 // ---------- eigen toevoegingen herkennen + "nieuw sinds je vorige bezoek" ----------
 // Firebase-sleutels van push() bevatten het tijdstip van aanmaken: zo is er geen extra veld nodig.
@@ -2996,7 +2947,6 @@ function renderBudget(){
 
 // ---------- todo ----------
 function renderTodoOwnerGate(){
-  renderSpik();
   const ownerCard = document.getElementById('ownerCard');
   const main = document.getElementById('todoMain');
   if(!owner){
@@ -3743,6 +3693,26 @@ function boilerAdvies({ overschotW, boilerW = 2400 }) {
       : `Boiler uit: ${overschotW} W overschot blijft onder de drempel van ${drempelW} W`,
   };
 }
+// Twee kleine elektrische vuurtjes (badkamers, slaapkamer Remon, studio). Rendement 1, dus enkel zinvol op zon:
+// een vuurtje gaat aan zolang zijn mengprijs (zon tegen injectieprijs, de rest van het net) onder de warmteprijs van de cv blijft.
+// Wat de airco al van het overschot gebruikt, telt niet meer mee.
+function vuurtjeAdvies({ overschotW, aircoGebruiktW = 0, elekPrijs, injectie, kostGas, vuurtjeW = 1000, aantal = 2 }) {
+  let rest = Math.max(0, overschotW - aircoGebruiktW);
+  let aan = 0;
+  while (aan < aantal && rest > 0) {
+    const dekking = Math.min(1, rest / vuurtjeW);
+    const prijs = dekking * injectie + (1 - dekking) * elekPrijs;
+    if (prijs >= kostGas) break;
+    aan += 1;
+    rest -= vuurtjeW;
+  }
+  return {
+    aan,
+    reden: aan === 0
+      ? 'Vuurtjes uit: te weinig zon over'
+      : `Zon over: ${aan === 1 ? '1 elektrisch vuurtje' : aan + ' elektrische vuurtjes'} aan (badkamer, slaapkamer Remon of studio)`,
+  };
+}
 // --- einde overgenomen uit Energie/advies.js ---
 
 // buitentemperatuur nu (afgerond op een graad), uit dezelfde Open-Meteo-oproep als het weer; anders het gemiddelde van vandaag
@@ -3765,7 +3735,8 @@ function enBereken(){
   const temp = enBuitenTemp(); if(temp === null) return null;
   const p = enPrijzen(), overschotW = enOverschot();
   const a = advies({buitenTemp: temp, elekPrijs: p.afnameCt/100, gasPrijs: p.gasCt/100, injectie: p.injectieCt/100, rendementKetel: EN_KETEL, overschotW});
-  return {a, p, temp, overschotW};
+  const v = vuurtjeAdvies({overschotW, aircoGebruiktW: a.keuze === 'airco' ? Math.min(overschotW, 900) : 0, elekPrijs: p.afnameCt/100, injectie: p.injectieCt/100, kostGas: a.kostGas});
+  return {a, v, p, temp, overschotW};
 }
 const enKomma = (x, n=1) => (+x).toFixed(n).replace('.', ',');
 function enTijd(t){
@@ -3786,7 +3757,7 @@ function renderEnergie(){
   const r = enBereken(), stat = enStatus();
   const zonW = energieNu.slaapt ? 0 : Math.round(+energieNu.zonW || 0);
   document.getElementById('energieBody').innerHTML =
-    `<div class="en-row"><div><div class="en-main">${enHoofd(r)}</div>${r ? `<div class="en-why">${escapeHtml(r.a.reden)}</div>` : ''}</div>` +
+    `<div class="en-row"><div><div class="en-main">${enHoofd(r)}</div>${r ? `<div class="en-why">${escapeHtml(r.a.reden)}</div>` : ''}${r && r.v.aan ? `<div class="en-why">${escapeHtml(r.v.reden)}</div>` : ''}</div>` +
     `<div class="en-zon"><b>${zonW} W</b> nu<br><b>${enKomma(+energieNu.zonVandaagKWh || 0)} kWh</b> vandaag</div></div>` +
     (stat ? `<div class="en-stat">${stat}</div>` : '');
   if(document.getElementById('panel-energie').classList.contains('active')) renderEnergiePaneel();
@@ -3826,6 +3797,7 @@ function renderEnergiePaneel(){
       `<div class="r"><span>Omslag-COP</span><span>${enKomma(a.breakEvenCop)}</span></div>` +
       `<div class="r"><span>Zonoverschot (geschat)</span><span>${r.overschotW} W</span></div></div>`;
     if(r.overschotW > 0) h += `<div class="en-tip">${escapeHtml(boilerAdvies({overschotW: r.overschotW}).reden)}</div>`;
+    if(r.v.aan) h += `<div class="en-tip">${escapeHtml(r.v.reden)}</div>`;
   }
   document.getElementById('enAdvies').innerHTML = h;
   // zon vandaag per uur
