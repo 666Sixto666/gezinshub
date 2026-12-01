@@ -1272,7 +1272,7 @@ async function loadDeals(){
     if(!res.ok){ card.style.display='none'; return; }
     const j = await res.json();
     const todayIso = fmtDate(new Date());
-    const deals = (j.deals||[]).filter(d=>d && d.titel && (!d.geldigTot || d.geldigTot >= todayIso)).slice(0,1);
+    const deals = (j.deals||[]).filter(d=>d && d.titel && (!d.geldigTot || d.geldigTot >= todayIso)).slice(0,5);
     if(!j.datum || addDays(j.datum, 2) < todayIso || !deals.length){ card.style.display='none'; return; }
     document.getElementById('dealSub').textContent = j.datum===todayIso ? 'Vandaag gekozen door Claude' : 'Gekozen door Claude op ' + fmtDayMonth(j.datum);
     document.getElementById('dealBody').innerHTML = deals.map(d=>`<div class="deal"><div class="t">${escapeHtml(d.titel)}</div>${d.tekst?`<div class="d">${escapeHtml(d.tekst)}</div>`:''}
