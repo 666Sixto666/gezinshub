@@ -552,6 +552,53 @@
   .en-ax{fill:var(--muted);font-size:10px;font-family:'Inter',system-ui,sans-serif;}
   .en-leeg{font-size:13px;color:var(--muted);}
   .en-note{font-size:12px;color:var(--muted);margin:2px 6px 12px;}
+  .huis-card .huis-mini{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;}
+  .huis-card .huis-mini b{font-weight:600;}
+  .huis-plan{padding:8px;}
+  .huis-plan svg{display:block;width:100%;height:auto;touch-action:manipulation;}
+  .huis-plan .ruimte{cursor:pointer;stroke:none;}
+  .huis-plan .ruimte.gekozen{fill:#fbe3a8;}
+  .huis-plan .buiten{stroke:#a9b5a2;stroke-width:30;stroke-dasharray:120 90;}
+  .huis-plan .gokvlak,.huis-plan .schaduw,.huis-plan .trap,.huis-plan text,.huis-plan .op{pointer-events:none;}
+  .huis-plan .gokvlak{fill:url(#arc);} .huis-plan .arcering{stroke:#d9534f;stroke-width:18;opacity:.25;}
+  .huis-plan .schaduw{fill:none;stroke:#c8c2b6;stroke-width:25;stroke-dasharray:60 60;}
+  .huis-plan .muur.buiten{fill:#3a3835;} .huis-plan .muur.binnen{fill:#6b665e;}
+  .huis-plan .gat{fill:var(--surface);}
+  .huis-plan .op line{stroke:#3b6fb6;stroke-width:30;}
+  .huis-plan .op-deur path:not(.gat){fill:none;stroke:#8a857c;stroke-width:18;}
+  .huis-plan .op-velux{fill:rgba(156,195,221,.45);stroke:#3b6fb6;stroke-width:25;stroke-dasharray:80 50;}
+  .huis-plan .trap rect{fill:#efe5d6;stroke:#a77b52;stroke-width:20;} .huis-plan .trap line{stroke:#a77b52;stroke-width:12;}
+  .huis-plan .trap .pijl,.huis-plan .trap .pijlkop{fill:none;stroke:#7a5634;stroke-width:25;}
+  .huis-plan text{text-anchor:middle;font-family:'Inter',system-ui,sans-serif;}
+  .huis-plan .hnaam{font-weight:600;fill:#2b2a28;}
+  .huis-plan .klein{font-size:300px;fill:#7a5634;}
+  .huis-plan .noord path,.huis-plan .schaal path{fill:none;stroke:var(--ink);stroke-width:60;}
+  .huis-plan .noord text,.huis-plan .schaal text{font-size:520px;fill:var(--ink);}
+  .huis-kamers button{padding:6px 11px;}
+  .huis-tegels{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:10px;}
+  .huis-tegels div{background:var(--surface);border:1px solid var(--border);border-radius:12px;padding:9px 10px;}
+  .huis-tegels span{display:block;font-size:11.5px;color:var(--muted);font-weight:600;}
+  #huisVerd button.on{background:var(--primary);border-color:var(--primary);}
+  .huis-tegels b{display:block;font-size:14px;white-space:nowrap;font-weight:700;margin-top:2px;}
+  .huis-noot{font-size:13px;color:var(--muted);line-height:1.5;margin:0 4px 12px;}
+  .huis-noot .let{color:var(--warn-ink);font-weight:600;}
+  .huis-fotos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;}
+  .huis-fotos figure{margin:0;}
+  .huis-fotos img{width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:10px;display:block;cursor:pointer;}
+  .huis-fotos figure.groot{grid-column:1 / -1;} .huis-fotos figure.groot img{aspect-ratio:auto;}
+  .huis-fotos figcaption{font-size:11.5px;color:var(--muted);margin-top:3px;}
+  .huis-rij{display:flex;align-items:center;gap:10px;padding:9px 0;border-top:1px solid var(--border);font-size:14px;}
+  .huis-rij:first-child{border-top:none;}
+  .huis-rij .t{flex:1;min-width:0;}
+  .huis-rij .k{font-size:11.5px;color:var(--muted);font-weight:600;white-space:nowrap;}
+  .huis-rij.done .t{text-decoration:line-through;color:var(--muted);}
+  .huis-rij input[type=checkbox]{width:22px;height:22px;flex-shrink:0;accent-color:var(--primary);}
+  .huis-leeg{font-size:13px;color:var(--muted);}
+  @media (prefers-color-scheme: dark){
+    .huis-plan .ruimte.binnen{fill:#2a2f2b;} .huis-plan .ruimte.buiten{fill:#22302a;} .huis-plan .ruimte.gekozen{fill:#6b5526;}
+    .huis-plan .hnaam{fill:#E6ECE9;} .huis-plan .muur.buiten{fill:#cfd6d2;} .huis-plan .muur.binnen{fill:#8d9893;}
+    .huis-plan .trap rect{fill:#3a3127;}
+  }
   .boek-top{display:flex;align-items:center;gap:12px;margin:2px 2px 14px;}
   .boek-top .d{font-family:'Space Grotesk',system-ui,sans-serif;font-size:22px;font-weight:700;}
   .boek-top .s{font-size:12.5px;color:var(--muted);margin-top:2px;}
@@ -698,6 +745,32 @@
       <div class="card"><h3>Prijzen<span class="sub" id="enPrijsSub"></span></h3><div class="en-lines" id="enPrijzen"></div></div>
       <div class="en-note">Zonder P1-dongle: verbruik van het huis is geschat (350 W).</div>
     </section>
+    <section id="panel-huis" class="panel">
+      <div class="boek-top"><button type="button" class="icon-btn" id="huisBack" aria-label="Terug">‹</button><div><div class="d" id="huisTitel">Huis</div><div class="s" id="huisSub"></div></div></div>
+      <div id="huisPlanView">
+        <div class="boek-chips" id="huisVerd"></div>
+        <div class="card huis-plan" id="huisPlan"></div>
+        <div class="boek-chips huis-kamers" id="huisKamers"></div>
+        <div class="card"><h3>Klussen<span class="sub" id="huisKlusSub"></span></h3>
+          <form class="add-bar" id="huisKlusForm" autocomplete="off"><input type="text" id="huisKlusInput" placeholder="Wat moet er nog gebeuren?" enterkeyhint="done"><button id="huisKlusBtn" class="plus" type="submit" aria-label="Klus toevoegen" disabled>+</button></form>
+          <div id="huisKlussen"></div>
+        </div>
+      </div>
+      <div id="huisKamerView" hidden>
+        <div class="huis-tegels" id="huisTegels"></div>
+        <div class="huis-noot" id="huisNoot"></div>
+        <div class="card" id="huisOpenCard"><h3>Ramen en deuren</h3><div class="en-lines" id="huisOpen"></div></div>
+        <div class="card"><h3>Eigen maten<span class="sub">Zelf gemeten, bv. "nis naast de kachel 82 cm".</span></h3>
+          <form class="add-bar" id="huisMaatForm" autocomplete="off"><input type="text" id="huisMaatInput" placeholder="Wat en hoeveel cm" enterkeyhint="done"><button id="huisMaatBtn" class="plus" type="submit" aria-label="Maat toevoegen" disabled>+</button></form>
+          <div id="huisMaten"></div>
+        </div>
+        <div class="card"><h3>Klussen hier</h3>
+          <form class="add-bar" id="huisKamerKlusForm" autocomplete="off"><input type="text" id="huisKamerKlusInput" placeholder="Wat moet er nog gebeuren?" enterkeyhint="done"><button id="huisKamerKlusBtn" class="plus" type="submit" aria-label="Klus toevoegen" disabled>+</button></form>
+          <div id="huisKamerKlussen"></div>
+        </div>
+        <div class="card" id="huisFotoCard"><h3>Foto's<span class="sub" id="huisFotoSub"></span></h3><div class="huis-fotos" id="huisFotos"></div></div>
+      </div>
+    </section>
     <section id="panel-boek" class="panel">
       <div class="boek-top"><button type="button" class="icon-btn" id="boekBack" aria-label="Terug">‹</button><div><div class="d" id="boekTitel">Boek</div><div class="s" id="boekSub"></div></div></div>
       <div class="card boek-intro" id="boekIntro"></div>
@@ -840,6 +913,9 @@
         <h3>Vaste taken<span class="sub">Komt op Vandaag als het aan de beurt is.</span></h3>
         <form class="add-bar" id="choreAddForm" autocomplete="off"><input type="text" id="choreInput" placeholder="Bv. ramen" enterkeyhint="done"><select id="choreEvery" class="every" aria-label="Hoe vaak"><option value="7">elke week</option><option value="14">om de 2 weken</option><option value="30">elke maand</option><option value="1">elke dag</option><option value="91">elk kwartaal</option></select><button id="choreAddBtn" class="plus" type="submit" aria-label="Vaste taak toevoegen" disabled>+</button></form>
         <div id="choreList"></div>
+      <div class="card huis-card" id="huisCard" role="button" tabindex="0" style="display:none;">
+        <h3>Huis<span class="sub" id="huisCardSub"></span></h3>
+        <div id="huisCardBody"></div>
       </div>
     </section>
     <section id="panel-con" class="panel">
@@ -1022,7 +1098,7 @@ function vandaagIso(){ return fmtDate(new Date()); }
 
 // ---------- versie en meldingen ----------
 // De versie staat onder Instellingen: zo is op de iPhone meteen te zien of de nieuwste versie geladen is.
-const APP_VERSIE = 'v17 · 30 november 2026';
+const APP_VERSIE = 'v18 · 4 december 2026';
 document.getElementById('appVersie').textContent = 'Gezinshub ' + APP_VERSIE;
 let toastTimer = null;
 function toast(msg, isErr, undo){
@@ -1143,6 +1219,10 @@ function attachListeners(){
   // v16: energie. Enkel nu en prijzen live; de dagen pas als het paneel opengaat.
   onValue(energieNuRef, snap=>{ energieNu = snap.val(); renderEnergie(); }, ()=>{ energieNu = null; renderEnergie(); });
   onValue(energiePrijzenRef, snap=>{ energiePrijzen = snap.val(); renderEnergie(); }, ()=>{ energiePrijzen = null; renderEnergie(); });
+  // v18: huis. Plan en klussen live; foto's pas bij het openen van een kamer.
+  onValue(huisPlanRef, snap=>{ huisPlan = snap.val(); renderHuis(); }, ()=>{ huisPlan = null; renderHuis(); });
+  onValue(huisKlussenRef, snap=>{ huisKlussen = snapToArray(snap.val()); renderHuis(); }, ()=>{ huisKlussen = []; renderHuis(); });
+  onValue(huisMatenRef, snap=>{ huisMaten = snap.val() || {}; renderHuis(); }, ()=>{ huisMaten = {}; renderHuis(); });
   renderTodoOwnerGate();
   loadDeals(), loadOkay(); lastDealsLoad = Date.now();
 }
@@ -1159,7 +1239,7 @@ document.addEventListener('visibilitychange', ()=>{
 function showPanel(name){
   document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
   document.getElementById('panel-'+name).classList.add('active');
-  const navName = name==='con' ? 'bud' : (name==='boek' || name==='energie') ? 'home' : name;
+  const navName = name==='con' ? 'bud' : (name==='boek' || name==='energie') ? 'home' : name==='huis' ? 'todo' : name;
   document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active', b.dataset.tab===navName));
   if(name==='cal'){ document.getElementById('photoWeekStart').value = mondayOf(fmtDate(new Date())); if(editingEv) setNewEvOpen(false); }
   if(name==='settings'){ renderSettings(); }
@@ -1641,7 +1721,7 @@ wireAddBar('printAddForm', 'printInput', 'printAddBtn', (val)=>{
 });
 
 // ---------- back-up ----------
-const BACKUP_PATHS = ['calendarEvents','budgetEntries','budgetGoals','contracts','shoppingList','sharedTodo','claudeAnalyse','todos','vasteTaken','lijstVast','meta','weekmenu','boek','boekFoto'];
+const BACKUP_PATHS = ['calendarEvents','budgetEntries','budgetGoals','contracts','shoppingList','sharedTodo','claudeAnalyse','todos','vasteTaken','lijstVast','meta','weekmenu','boek','boekFoto','huis/klussen','huis/maten'];
 async function makeBackup(){
   const st = document.getElementById('backupStatus');
   st.textContent = 'Gegevens worden opgehaald...';
@@ -1650,7 +1730,7 @@ async function makeBackup(){
     try{ const snap = await get(ref(db, hhPath+'/'+pth)); if(snap.exists()) data[pth] = snap.val(); }
     catch(err){
       if(pth==='todos' && owner){ try{ const s2 = await get(ref(db, hhPath+'/todos/'+owner)); if(s2.exists()) data.todos = {[owner]: s2.val()}; continue; }catch(e){} }
-      if(!['vasteTaken','lijstVast','meta','budgetGoals','weekmenu','boek','boekFoto'].includes(pth)) missed.push(pth);
+      if(!['vasteTaken','lijstVast','meta','budgetGoals','weekmenu','boek','boekFoto','huis/klussen','huis/maten'].includes(pth)) missed.push(pth);
     }
   }
   const todayIso = fmtDate(new Date());
@@ -4288,6 +4368,126 @@ function renderShoppingList(){
   }
 }
 
+
+// ---------- huis (v18): lichte versie van Woning3D ----------
+// Spik zet huis/plan (plattegrond als SVG + maten per ruimte) en huis/foto/<ruimte> klaar met Scripts/huis_naar_hub.py.
+// De app schrijft enkel huis/klussen en huis/maten. Geen plan of geweigerd pad: de kaart verdwijnt netjes.
+const huisPlanRef = ref(db, hhPath + '/huis/plan');
+const huisKlussenRef = ref(db, hhPath + '/huis/klussen');
+const huisMatenRef = ref(db, hhPath + '/huis/maten');
+let huisPlan = null, huisKlussen = [], huisMaten = {}, huisVerd = 'gv', huisKamer = null, huisSvgVan = '';
+const huisFotoCache = {};
+const huisM = (mm)=>(mm/1000).toFixed(2).replace('.', ',');
+const huisCm = (mm)=>Math.round(mm/10) + ' cm';
+function huisOk(){ return !!huisPlan && Array.isArray(huisPlan.verdiepingen) && !!huisPlan.ruimtes; }
+function huisPaneelOpen(){ return document.getElementById('panel-huis').classList.contains('active'); }
+function huisDatum(iso){ const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(iso||''); return m ? `${+m[3]}/${+m[2]}/${m[1]}` : ''; }
+function huisKamerNaam(id){ const r = huisOk() && huisPlan.ruimtes[id]; return r ? r.naam.split(/ [+\/] /)[0] : ''; }
+function renderHuis(){
+  const card = document.getElementById('huisCard'); if(!card) return;
+  if(!huisOk()){ card.style.display = 'none'; if(huisPaneelOpen()) showPanel('todo'); return; }
+  card.style.display = '';
+  const open = huisKlussen.filter(k=>!k.done).length;
+  document.getElementById('huisCardBody').innerHTML = `<div class="huis-mini"><span>Plan, maten en foto's</span><b>${open ? open + (open === 1 ? ' klus' : ' klussen') : 'Geen klussen'}</b></div>`;
+  if(huisPaneelOpen()) renderHuisPaneel();
+}
+function huisKlusRijen(lijst, metKamer){
+  const open = lijst.filter(k=>!k.done).sort((a,b)=>(a.t||0)-(b.t||0));
+  const klaar = lijst.filter(k=>k.done).sort((a,b)=>(b.klaar||0)-(a.klaar||0)).slice(0, 3);
+  if(!open.length && !klaar.length) return '<div class="huis-leeg">Nog niets.</div>';
+  return open.concat(klaar).map(k=>`<div class="huis-rij${k.done ? ' done' : ''}" data-klus="${k.id}"><input type="checkbox"${k.done ? ' checked' : ''} aria-label="Klaar"><span class="t">${escapeHtml(k.tekst)}</span>${metKamer && k.kamer ? `<span class="k">${escapeHtml(huisKamerNaam(k.kamer))}</span>` : ''}<button type="button" class="del-btn" aria-label="Verwijderen">✕</button></div>`).join('');
+}
+function renderHuisPaneel(){
+  if(!huisOk()) return;
+  const r = huisKamer && huisPlan.ruimtes[huisKamer];
+  if(huisKamer && !r) huisKamer = null;
+  document.getElementById('huisPlanView').hidden = !!r;
+  document.getElementById('huisKamerView').hidden = !r;
+  if(!r){
+    document.getElementById('huisTitel').textContent = 'Huis';
+    document.getElementById('huisSub').textContent = huisPlan.datum ? 'Plan van ' + huisDatum(huisPlan.datum) : '';
+    if(!huisPlan.verdiepingen.some(v=>v.id === huisVerd)) huisVerd = huisPlan.verdiepingen[0].id;
+    document.getElementById('huisVerd').innerHTML = huisPlan.verdiepingen.map(v=>`<button type="button" data-verd="${v.id}" class="${v.id === huisVerd ? 'on' : ''}">${escapeHtml(v.naam)}</button>`).join('');
+    const v = huisPlan.verdiepingen.find(x=>x.id === huisVerd);
+    const sleutel = huisVerd + '|' + (huisPlan.bijgewerkt || '');
+    if(huisSvgVan !== sleutel){ document.getElementById('huisPlan').innerHTML = v.svg || ''; huisSvgVan = sleutel; }
+    const kamers = Object.entries(huisPlan.ruimtes).filter(([,x])=>x.verd === huisVerd).sort((a,b)=>(a[1].soort === b[1].soort ? 0 : a[1].soort === 'binnen' ? -1 : 1));
+    document.getElementById('huisKamers').innerHTML = kamers.map(([id,x])=>`<button type="button" data-kamer="${id}">${escapeHtml(x.naam.split(/ [+\/] /)[0])}</button>`).join('');
+    const open = huisKlussen.filter(k=>!k.done).length;
+    document.getElementById('huisKlusSub').textContent = open ? open + ' open' : '';
+    document.getElementById('huisKlussen').innerHTML = huisKlusRijen(huisKlussen, true);
+    return;
+  }
+  const verd = huisPlan.verdiepingen.find(x=>x.id === r.verd);
+  document.getElementById('huisTitel').textContent = r.naam;
+  document.getElementById('huisSub').textContent = verd ? verd.naam : '';
+  const ca = r.recht ? '' : '± ';
+  document.getElementById('huisTegels').innerHTML =
+    `<div><span>Maten</span><b>${ca}${huisM(r.b)} × ${huisM(r.d)} m</b></div>` +
+    `<div><span>Oppervlakte</span><b>± ${String(r.opp).replace('.', ',')} m²</b></div>` +
+    `<div><span>Hoogte</span><b>${r.hoogte ? huisM(r.hoogte) + ' m' : 'schuin dak'}</b></div>`;
+  const let_ = r.zeker === 'plan' || r.zeker === 'gok';
+  document.getElementById('huisNoot').innerHTML = (r.noot ? escapeHtml(r.noot) + '<br>' : '') +
+    `<span class="${let_ ? 'let' : ''}">Maten: ${escapeHtml(r.zekerTekst || r.zeker)}${r.recht ? '' : ' (grootste lengte en breedte)'}.</span>`;
+  const ops = r.openingen || [];
+  document.getElementById('huisOpenCard').style.display = ops.length ? '' : 'none';
+  document.getElementById('huisOpen').innerHTML = ops.map(o=>`<div class="r"><span>${escapeHtml(o.naam || o.type)}${o.naam ? ' · ' + escapeHtml(o.type) : ''}${o.zeker === 'gok' || o.zeker === 'plan' ? ' <i>(niet gemeten)</i>' : ''}</span><span>${huisCm(o.b)} × ${huisCm(o.h)}${o.bw ? ', vanaf ' + huisCm(o.bw) : ''}</span></div>`).join('');
+  const maten = Object.entries(huisMaten[huisKamer] || {}).map(([id,x])=>({id, ...x})).sort((a,b)=>(a.t||0)-(b.t||0));
+  document.getElementById('huisMaten').innerHTML = maten.length ? maten.map(x=>`<div class="huis-rij" data-maat="${x.id}"><span class="t">${escapeHtml(x.tekst)}</span><span class="k">${escapeHtml(x.wie || '')}</span><button type="button" class="del-btn" aria-label="Verwijderen">✕</button></div>`).join('') : '<div class="huis-leeg">Nog geen eigen maten.</div>';
+  document.getElementById('huisKamerKlussen').innerHTML = huisKlusRijen(huisKlussen.filter(k=>k.kamer === huisKamer), false);
+  document.getElementById('huisFotoCard').style.display = r.fotos ? '' : 'none';
+  if(r.fotos) huisToonFotos(huisKamer);
+}
+function huisToonFotos(id){
+  const el = document.getElementById('huisFotos'), sub = document.getElementById('huisFotoSub');
+  const f = huisFotoCache[id];
+  if(f === undefined){
+    el.innerHTML = '<div class="huis-leeg">Laden…</div>'; sub.textContent = '';
+    huisFotoCache[id] = null;
+    get(ref(db, hhPath + '/huis/foto/' + id)).then(s=>{ huisFotoCache[id] = s.val() || []; }).catch(()=>{ huisFotoCache[id] = []; })
+      .then(()=>{ if(huisKamer === id && huisPaneelOpen()) huisToonFotos(id); });
+    return;
+  }
+  if(f === null) return;
+  const r = huisPlan.ruimtes[id];
+  sub.textContent = f.length && r.fotos > f.length ? `nieuwste ${f.length} van ${r.fotos}` : '';
+  el.innerHTML = f.length ? f.map(x=>`<figure><img src="${x.src}" alt="${escapeHtml(x.n || r.naam)}" loading="lazy"><figcaption>${escapeHtml([x.d, x.n].filter(Boolean).join(' · '))}</figcaption></figure>`).join('') : '<div class="huis-leeg">Geen foto\'s.</div>';
+}
+function openHuis(){ huisKamer = null; showPanel('huis'); renderHuisPaneel(); window.scrollTo(0, 0); }
+function huisOpenKamer(id){ if(!huisPlan.ruimtes[id]) return; huisKamer = id; renderHuisPaneel(); window.scrollTo(0, 0); }
+document.getElementById('huisCard').addEventListener('click', openHuis);
+document.getElementById('huisCard').addEventListener('keydown', e=>{ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openHuis(); } });
+document.getElementById('huisBack').addEventListener('click', ()=>{ if(huisKamer){ huisKamer = null; renderHuisPaneel(); window.scrollTo(0, 0); } else showPanel('todo'); });
+document.getElementById('huisVerd').addEventListener('click', e=>{ const b = e.target.closest('[data-verd]'); if(!b) return; huisVerd = b.dataset.verd; renderHuisPaneel(); });
+document.getElementById('huisPlan').addEventListener('click', e=>{ const t = e.target.closest('[data-ruimte]'); if(t) huisOpenKamer(t.dataset.ruimte); });
+document.getElementById('huisKamers').addEventListener('click', e=>{ const b = e.target.closest('[data-kamer]'); if(b) huisOpenKamer(b.dataset.kamer); });
+document.getElementById('huisFotos').addEventListener('click', e=>{ const fig = e.target.closest('figure'); if(fig) fig.classList.toggle('groot'); });
+function huisNieuweKlus(tekst){
+  push(huisKlussenRef, {tekst, kamer: huisKamer || '', done: false, wie: owner || '', t: Date.now()})
+    .catch(err=>toast('Bewaren lukte niet: ' + ((err && (err.code||err.message)) || err), true));
+}
+wireAddBar('huisKlusForm', 'huisKlusInput', 'huisKlusBtn', huisNieuweKlus);
+wireAddBar('huisKamerKlusForm', 'huisKamerKlusInput', 'huisKamerKlusBtn', huisNieuweKlus);
+wireAddBar('huisMaatForm', 'huisMaatInput', 'huisMaatBtn', (tekst)=>{
+  if(!huisKamer) return false;
+  push(ref(db, hhPath + '/huis/maten/' + huisKamer), {tekst, wie: owner || '', t: Date.now()})
+    .catch(err=>toast('Bewaren lukte niet: ' + ((err && (err.code||err.message)) || err), true));
+});
+function huisLijstKlik(e){
+  const rij = e.target.closest('[data-klus]');
+  if(rij){
+    const k = huisKlussen.find(x=>x.id === rij.dataset.klus); if(!k) return;
+    if(e.target.matches('input[type=checkbox]')){
+      const klaar = e.target.checked;
+      update(ref(db, hhPath + '/huis/klussen/' + k.id), {done: klaar, klaar: klaar ? Date.now() : null})
+        .catch(err=>toast('Bewaren lukte niet: ' + ((err && (err.code||err.message)) || err), true));
+    } else if(e.target.closest('.del-btn')) removeWithUndo([{p: 'huis/klussen/' + k.id, v: cleanCopy(k)}], 'Klus');
+    return;
+  }
+  const m = e.target.closest('[data-maat]');
+  if(m && e.target.closest('.del-btn') && huisKamer) removeWithUndo([{p: 'huis/maten/' + huisKamer + '/' + m.dataset.maat}], 'Maat');
+}
+['huisKlussen', 'huisKamerKlussen', 'huisMaten'].forEach(id=>document.getElementById(id).addEventListener('click', huisLijstKlik));
 </script>
 </body>
 </html>
