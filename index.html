@@ -552,8 +552,6 @@
   .en-ax{fill:var(--muted);font-size:10px;font-family:'Inter',system-ui,sans-serif;}
   .en-leeg{font-size:13px;color:var(--muted);}
   .en-note{font-size:12px;color:var(--muted);margin:2px 6px 12px;}
-  .huis-card .huis-mini{display:flex;justify-content:space-between;gap:10px;font-size:13.5px;}
-  .huis-card .huis-mini b{font-weight:600;}
   .huis-plan{padding:8px;}
   .huis-plan svg{display:block;width:100%;height:auto;touch-action:manipulation;}
   .huis-plan .ruimte{cursor:pointer;stroke:none;}
@@ -680,6 +678,7 @@
     <button class="tab-btn" data-tab="bud"><span class="ic">💶</span>Geld<span class="badge" id="navBadgeBud" style="display:none;"></span></button>
     <button class="tab-btn" data-tab="todo"><span class="ic">✅</span>Taken<span class="badge soft" id="navBadgeTodo" style="display:none;"></span></button>
     <button class="tab-btn" data-tab="lijst"><span class="ic">🛒</span>Lijst<span class="badge soft" id="navBadgeLijst" style="display:none;"></span></button>
+    <button class="tab-btn" data-tab="huis" id="navHuis" style="display:none;"><span class="ic">🏡</span>Huis<span class="badge soft" id="navBadgeHuis" style="display:none;"></span></button>
   </nav>
   <main>
     <section id="panel-home" class="panel active">
@@ -913,10 +912,6 @@
         <h3>Vaste taken<span class="sub">Komt op Vandaag als het aan de beurt is.</span></h3>
         <form class="add-bar" id="choreAddForm" autocomplete="off"><input type="text" id="choreInput" placeholder="Bv. ramen" enterkeyhint="done"><select id="choreEvery" class="every" aria-label="Hoe vaak"><option value="7">elke week</option><option value="14">om de 2 weken</option><option value="30">elke maand</option><option value="1">elke dag</option><option value="91">elk kwartaal</option></select><button id="choreAddBtn" class="plus" type="submit" aria-label="Vaste taak toevoegen" disabled>+</button></form>
         <div id="choreList"></div>
-      <div class="card huis-card" id="huisCard" role="button" tabindex="0" style="display:none;">
-        <h3>Huis<span class="sub" id="huisCardSub"></span></h3>
-        <div id="huisCardBody"></div>
-      </div>
     </section>
     <section id="panel-con" class="panel">
       <div class="seg"><button type="button" data-seg="bud">💶 Budget</button><button type="button" class="active" data-seg="con">📄 Contracten</button></div>
@@ -1098,7 +1093,7 @@ function vandaagIso(){ return fmtDate(new Date()); }
 
 // ---------- versie en meldingen ----------
 // De versie staat onder Instellingen: zo is op de iPhone meteen te zien of de nieuwste versie geladen is.
-const APP_VERSIE = 'v18 · 4 december 2026';
+const APP_VERSIE = 'v18.1 · 4 december 2026';
 document.getElementById('appVersie').textContent = 'Gezinshub ' + APP_VERSIE;
 let toastTimer = null;
 function toast(msg, isErr, undo){
@@ -1239,10 +1234,11 @@ document.addEventListener('visibilitychange', ()=>{
 function showPanel(name){
   document.querySelectorAll('.panel').forEach(p=>p.classList.remove('active'));
   document.getElementById('panel-'+name).classList.add('active');
-  const navName = name==='con' ? 'bud' : (name==='boek' || name==='energie') ? 'home' : name==='huis' ? 'todo' : name;
+  const navName = name==='con' ? 'bud' : (name==='boek' || name==='energie') ? 'home' : name;
   document.querySelectorAll('.tab-btn').forEach(b=>b.classList.toggle('active', b.dataset.tab===navName));
   if(name==='cal'){ document.getElementById('photoWeekStart').value = mondayOf(fmtDate(new Date())); if(editingEv) setNewEvOpen(false); }
   if(name==='settings'){ renderSettings(); }
+  if(name==='huis'){ huisKamer = null; renderHuisPaneel(); }
   window.scrollTo(0,0);
 }
 let lastMoneyPanel = 'bud';
@@ -4384,11 +4380,10 @@ function huisPaneelOpen(){ return document.getElementById('panel-huis').classLis
 function huisDatum(iso){ const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(iso||''); return m ? `${+m[3]}/${+m[2]}/${m[1]}` : ''; }
 function huisKamerNaam(id){ const r = huisOk() && huisPlan.ruimtes[id]; return r ? r.naam.split(/ [+\/] /)[0] : ''; }
 function renderHuis(){
-  const card = document.getElementById('huisCard'); if(!card) return;
-  if(!huisOk()){ card.style.display = 'none'; if(huisPaneelOpen()) showPanel('todo'); return; }
-  card.style.display = '';
-  const open = huisKlussen.filter(k=>!k.done).length;
-  document.getElementById('huisCardBody').innerHTML = `<div class="huis-mini"><span>Plan, maten en foto's</span><b>${open ? open + (open === 1 ? ' klus' : ' klussen') : 'Geen klussen'}</b></div>`;
+  const knop = document.getElementById('navHuis'); if(!knop) return;
+  if(!huisOk()){ knop.style.display = 'none'; if(huisPaneelOpen()) showPanel('home'); return; }
+  knop.style.display = '';
+  setBadge('navBadgeHuis', huisKlussen.filter(k=>!k.done).length);
   if(huisPaneelOpen()) renderHuisPaneel();
 }
 function huisKlusRijen(lijst, metKamer){
@@ -4402,6 +4397,7 @@ function renderHuisPaneel(){
   const r = huisKamer && huisPlan.ruimtes[huisKamer];
   if(huisKamer && !r) huisKamer = null;
   document.getElementById('huisPlanView').hidden = !!r;
+  document.getElementById('huisBack').style.display = r ? '' : 'none';
   document.getElementById('huisKamerView').hidden = !r;
   if(!r){
     document.getElementById('huisTitel').textContent = 'Huis';
@@ -4453,11 +4449,8 @@ function huisToonFotos(id){
   sub.textContent = f.length && r.fotos > f.length ? `nieuwste ${f.length} van ${r.fotos}` : '';
   el.innerHTML = f.length ? f.map(x=>`<figure><img src="${x.src}" alt="${escapeHtml(x.n || r.naam)}" loading="lazy"><figcaption>${escapeHtml([x.d, x.n].filter(Boolean).join(' · '))}</figcaption></figure>`).join('') : '<div class="huis-leeg">Geen foto\'s.</div>';
 }
-function openHuis(){ huisKamer = null; showPanel('huis'); renderHuisPaneel(); window.scrollTo(0, 0); }
 function huisOpenKamer(id){ if(!huisPlan.ruimtes[id]) return; huisKamer = id; renderHuisPaneel(); window.scrollTo(0, 0); }
-document.getElementById('huisCard').addEventListener('click', openHuis);
-document.getElementById('huisCard').addEventListener('keydown', e=>{ if(e.key === 'Enter' || e.key === ' '){ e.preventDefault(); openHuis(); } });
-document.getElementById('huisBack').addEventListener('click', ()=>{ if(huisKamer){ huisKamer = null; renderHuisPaneel(); window.scrollTo(0, 0); } else showPanel('todo'); });
+document.getElementById('huisBack').addEventListener('click', ()=>{ if(huisKamer){ huisKamer = null; renderHuisPaneel(); window.scrollTo(0, 0); } });
 document.getElementById('huisVerd').addEventListener('click', e=>{ const b = e.target.closest('[data-verd]'); if(!b) return; huisVerd = b.dataset.verd; renderHuisPaneel(); });
 document.getElementById('huisPlan').addEventListener('click', e=>{ const t = e.target.closest('[data-ruimte]'); if(t) huisOpenKamer(t.dataset.ruimte); });
 document.getElementById('huisKamers').addEventListener('click', e=>{ const b = e.target.closest('[data-kamer]'); if(b) huisOpenKamer(b.dataset.kamer); });
