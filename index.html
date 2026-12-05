@@ -678,7 +678,7 @@
     <button class="tab-btn" data-tab="bud"><span class="ic">💶</span>Geld<span class="badge" id="navBadgeBud" style="display:none;"></span></button>
     <button class="tab-btn" data-tab="todo"><span class="ic">✅</span>Taken<span class="badge soft" id="navBadgeTodo" style="display:none;"></span></button>
     <button class="tab-btn" data-tab="lijst"><span class="ic">🛒</span>Lijst<span class="badge soft" id="navBadgeLijst" style="display:none;"></span></button>
-    <button class="tab-btn" data-tab="huis" id="navHuis" style="display:none;"><span class="ic">🏡</span>Huis<span class="badge soft" id="navBadgeHuis" style="display:none;"></span></button>
+    <button class="tab-btn" data-tab="huis" id="navHuis" style="display:none;"><span class="ic">🏡</span>Stekske<span class="badge soft" id="navBadgeHuis" style="display:none;"></span></button>
   </nav>
   <main>
     <section id="panel-home" class="panel active">
@@ -745,7 +745,7 @@
       <div class="en-note">Zonder P1-dongle: verbruik van het huis is geschat (350 W).</div>
     </section>
     <section id="panel-huis" class="panel">
-      <div class="boek-top"><button type="button" class="icon-btn" id="huisBack" aria-label="Terug">‹</button><div><div class="d" id="huisTitel">Huis</div><div class="s" id="huisSub"></div></div></div>
+      <div class="boek-top"><button type="button" class="icon-btn" id="huisBack" aria-label="Terug">‹</button><div><div class="d" id="huisTitel">Stekske</div><div class="s" id="huisSub"></div></div></div>
       <div id="huisPlanView">
         <div class="boek-chips" id="huisVerd"></div>
         <div class="card huis-plan" id="huisPlan"></div>
@@ -754,6 +754,7 @@
           <form class="add-bar" id="huisKlusForm" autocomplete="off"><input type="text" id="huisKlusInput" placeholder="Wat moet er nog gebeuren?" enterkeyhint="done"><button id="huisKlusBtn" class="plus" type="submit" aria-label="Klus toevoegen" disabled>+</button></form>
           <div id="huisKlussen"></div>
         </div>
+        <div class="card" id="huisOhCard" style="display:none;"><h3>Onderhoud<span class="sub" id="huisOhSub"></span></h3><div id="huisOh"></div></div>
       </div>
       <div id="huisKamerView" hidden>
         <div class="huis-tegels" id="huisTegels"></div>
@@ -1093,7 +1094,7 @@ function vandaagIso(){ return fmtDate(new Date()); }
 
 // ---------- versie en meldingen ----------
 // De versie staat onder Instellingen: zo is op de iPhone meteen te zien of de nieuwste versie geladen is.
-const APP_VERSIE = 'v18.1 · 4 december 2026';
+const APP_VERSIE = 'v18.2 · 5 december 2026';
 document.getElementById('appVersie').textContent = 'Gezinshub ' + APP_VERSIE;
 let toastTimer = null;
 function toast(msg, isErr, undo){
@@ -4400,7 +4401,7 @@ function renderHuisPaneel(){
   document.getElementById('huisBack').style.display = r ? '' : 'none';
   document.getElementById('huisKamerView').hidden = !r;
   if(!r){
-    document.getElementById('huisTitel').textContent = 'Huis';
+    document.getElementById('huisTitel').textContent = huisPlan.naam || 'Stekske';
     document.getElementById('huisSub').textContent = huisPlan.datum ? 'Plan van ' + huisDatum(huisPlan.datum) : '';
     if(!huisPlan.verdiepingen.some(v=>v.id === huisVerd)) huisVerd = huisPlan.verdiepingen[0].id;
     document.getElementById('huisVerd').innerHTML = huisPlan.verdiepingen.map(v=>`<button type="button" data-verd="${v.id}" class="${v.id === huisVerd ? 'on' : ''}">${escapeHtml(v.naam)}</button>`).join('');
@@ -4412,6 +4413,11 @@ function renderHuisPaneel(){
     const open = huisKlussen.filter(k=>!k.done).length;
     document.getElementById('huisKlusSub').textContent = open ? open + ' open' : '';
     document.getElementById('huisKlussen').innerHTML = huisKlusRijen(huisKlussen, true);
+    const oh = Array.isArray(huisPlan.onderhoud) ? huisPlan.onderhoud : [];
+    document.getElementById('huisOhCard').style.display = oh.length ? '' : 'none';
+    const ohTekst = {laat:'te laat', binnenkort:'binnenkort', onbekend:'nog invullen', ok:'in orde'};
+    document.getElementById('huisOhSub').textContent = oh.filter(x=>x.stand === 'laat' || x.stand === 'binnenkort').length ? oh.filter(x=>x.stand === 'laat' || x.stand === 'binnenkort').length + ' komt eraan' : '';
+    document.getElementById('huisOh').innerHTML = oh.map(x=>`<div class="huis-rij"><span class="t"><b>${escapeHtml(x.toestel)}</b> · ${escapeHtml(x.wat)}</span><span class="k">${x.volgende ? huisDatum(x.volgende) : ohTekst[x.stand] || ''}</span></div>`).join('');
     return;
   }
   const verd = huisPlan.verdiepingen.find(x=>x.id === r.verd);
