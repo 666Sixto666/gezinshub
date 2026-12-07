@@ -905,18 +905,8 @@
             <button class="btn outline" id="todoClearDoneBtn" type="button" style="margin-top:8px;display:none;font-size:12px;padding:8px 12px;">Wis voltooide taken</button>
           </div>
         </div>
-        <div class="card" id="printCard" style="display:none;">
-          <h3>3D-printwachtrij<span class="sub">Bovenaan = volgende print.</span></h3>
-          <form class="add-bar" id="printAddForm" autocomplete="off"><input type="text" id="printInput" placeholder="Wat printen? (link mag)" enterkeyhint="done"><button id="printAddBtn" class="plus" type="submit" aria-label="Aan de wachtrij toevoegen" disabled>+</button></form>
-          <div id="printList"></div>
-          <div id="printDoneWrap" style="display:none;margin-top:10px;">
-            <div style="cursor:pointer;font-size:12.5px;color:var(--muted);font-weight:600;" id="printDoneToggle">▸ Geprint (0)</div>
-            <div id="printDoneList" style="display:none;margin-top:6px;"></div>
-            <button class="btn outline" id="printClearDoneBtn" type="button" style="margin-top:8px;display:none;font-size:12px;padding:8px 12px;">Wis geprinte</button>
-          </div>
-        </div>
       </div>
-      <div class="card">
+      <div class="card" id="choreCard" style="display:none;">
         <h3>Vaste taken<span class="sub">Komt op Vandaag als het aan de beurt is.</span></h3>
         <form class="add-bar" id="choreAddForm" autocomplete="off"><input type="text" id="choreInput" placeholder="Bv. ramen" enterkeyhint="done"><select id="choreEvery" class="every" aria-label="Hoe vaak"><option value="7">elke week</option><option value="14">om de 2 weken</option><option value="30">elke maand</option><option value="1">elke dag</option><option value="91">elk kwartaal</option></select><button id="choreAddBtn" class="plus" type="submit" aria-label="Vaste taak toevoegen" disabled>+</button></form>
         <div id="choreList"></div>
@@ -1043,9 +1033,7 @@ const sharedTodoRef = ref(db, hhPath + '/sharedTodo');
 const claudeAnalyseRef = ref(db, hhPath + '/claudeAnalyse');
 const choresRef = ref(db, hhPath + '/vasteTaken');      // terugkerende huishoudtaken {tekst, elke (dagen), volgende}
 const shopFavRef = ref(db, hhPath + '/lijstVast');      // vaste items voor de boodschappenlijst {tekst}
-// 3D-printwachtrij: persoonlijk, enkel voor Tom (todos/Tom/print) {tekst, order, done, geprint}
-const PRINT_OWNER = 'Tom';
-let printRef = null, printUnsub = null;
+
 const weekmenuRef = ref(db, hhPath + '/weekmenu');  // {<maandag>: {ma..zo: {gerecht, opLijst}}, _gerechten: {<sleutel>: {naam, ing}}}
 const metaRef = ref(db, hhPath + '/meta');              // {laatsteBackup}   // analyse + tips die Claude meestuurt in het gegevensbestand
 
@@ -1074,7 +1062,6 @@ let shoppingItems = [];
 let sharedTodoItems = [];
 let claudeAnalyse = null;
 let chores = [], choresDenied = false;
-let printItems = [], printDenied = false;
 let shopFavs = [], shopFavDenied = false;
 let meta = {};
 let openDateEditFor = null;
@@ -1101,7 +1088,7 @@ function vandaagIso(){ return fmtDate(new Date()); }
 
 // ---------- versie en meldingen ----------
 // De versie staat onder Instellingen: zo is op de iPhone meteen te zien of de nieuwste versie geladen is.
-const APP_VERSIE = 'v18.3 · 6 december 2026';
+const APP_VERSIE = 'v18.4 · 7 december 2026';
 document.getElementById('appVersie').textContent = 'Gezinshub ' + APP_VERSIE;
 let toastTimer = null;
 function toast(msg, isErr, undo){
@@ -1589,6 +1576,8 @@ function renderHomeAlert(){
 // {tekst, elke (dagen), volgende, laatst}. Afvinken = gedaan: de volgende datum schuift op. Tik op de tekst = aanpassen.
 const EVERY_LABEL = {1:'elke dag', 7:'elke week', 14:'om de 2 weken', 30:'elke maand', 91:'elk kwartaal'};
 const openChores = new Set();
+const TOON_VASTE_TAKEN = false;   // voorlopig verborgen (7/12/2026); true = terug, de gegevens blijven bewaard
+document.getElementById('choreCard').style.display = TOON_VASTE_TAKEN ? '' : 'none';
 function choreDue(c){ return !c.volgende || c.volgende <= vandaagIso(); }
 function choreRef(c){ return ref(db, hhPath+'/vasteTaken/'+c.id); }
 function choreDone(c, row){
@@ -1654,75 +1643,6 @@ wireAddBar('choreAddForm', 'choreInput', 'choreAddBtn', (val)=>{
   push(choresRef, { tekst: val, elke, volgende: vandaagIso() }).catch(err=>{ console.warn(err); toast('Bewaren lukte niet: de databaseregels laten vaste taken nog niet toe.', true); });
 });
 
-
-// ---------- 3D-printwachtrij (gedeeld, zoals alles in de app) ----------
-function sortedPrint(){ return [...printItems].sort((a,b)=>(a.order??0)-(b.order??0) || (pushTime(a.id)-pushTime(b.id))); }
-function savePrintOrder(ids){ ids.forEach((id,i)=>update(ref(db, hhPath+'/todos/'+PRINT_OWNER+'/print/'+id), {order: i*1000})); }
-function printTekstHtml(t){
-  const m = String(t||'').match(/https?:\/\/[^\s]+/);
-  if(!m) return escapeHtml(t);
-  const rest = String(t).replace(m[0], '').trim();
-  let host = 'link'; try{ host = new URL(m[0]).hostname.replace(/^www\./,''); }catch(e){}
-  const safe = /^https:\/\//.test(m[0]);
-  return (rest ? escapeHtml(rest) + ' ' : '') + (safe ? `<a class="pq-link" href="${escapeHtml(m[0])}" target="_blank" rel="noopener">🔗 ${escapeHtml(host)}</a>` : escapeHtml(m[0]));
-}
-function printRow(it, nr, list){
-  const row = document.createElement('div'); row.className='todo-item'+(it.done?' done':''); row.dataset.id = it.id;
-  const main = document.createElement('div'); main.className='main-row';
-  if(!it.done){
-    const h = document.createElement('div'); h.className='drag-handle'; h.textContent='⋮⋮'; h.title='Sleep om te verschuiven';
-    h.addEventListener('pointerdown', (e)=>startListDrag(e, row, list, '.todo-item', savePrintOrder, renderPrint));
-    main.appendChild(h);
-    const n = document.createElement('div'); n.className='pq-nr'; n.textContent = nr + '.'; main.appendChild(n);
-  }
-  const cb = document.createElement('input'); cb.type='checkbox'; cb.checked=!!it.done;
-  cb.addEventListener('change', ()=>{ update(ref(db, hhPath+'/todos/'+PRINT_OWNER+'/print/'+it.id), cb.checked ? {done:true, geprint: fmtDate(new Date())} : {done:false, geprint:null}); });
-  const txt = document.createElement('div'); txt.className='txt'; txt.innerHTML = printTekstHtml(it.tekst)
-    + (it.done && it.geprint ? ` <span style="color:var(--muted);font-size:11.5px;">· ${new Date(it.geprint+'T00:00:00').toLocaleDateString('nl-BE',{day:'numeric', month:'short'})}</span>` : '');
-  main.appendChild(cb); main.appendChild(txt);
-  if(!it.done && nr > 1){
-    const top = document.createElement('button'); top.type='button'; top.className='del-btn'; top.textContent='⤒'; top.title='Naar boven (volgende print)';
-    top.addEventListener('click', ()=>{ const act = sortedPrint().filter(x=>!x.done); update(ref(db, hhPath+'/todos/'+PRINT_OWNER+'/print/'+it.id), {order: Math.min(...act.map(x=>x.order??0)) - 1000}); });
-    main.appendChild(top);
-  }
-  const del = document.createElement('button'); del.className='del-btn'; del.textContent='✕'; del.title='Verwijderen';
-  del.addEventListener('click', ()=>removeWithUndo([{p: 'todos/'+PRINT_OWNER+'/print/'+it.id, v: cleanCopy(it)}], '"' + shortTxt(it.tekst) + '"'));
-  main.appendChild(del);
-  row.appendChild(main); list.appendChild(row);
-}
-function renderPrint(){
-  const list = document.getElementById('printList'); if(!list) return;
-  if(dragBusy(renderPrint)) return;
-  const form = document.getElementById('printAddForm');
-  if(printDenied){
-    form.style.display='none'; document.getElementById('printDoneWrap').style.display='none';
-    list.innerHTML = '<div class="empty-state">Nog niet beschikbaar: de databaseregels moeten dit eerst toelaten.</div>'; return;
-  }
-  form.style.display='flex';
-  const items = sortedPrint(), act = items.filter(x=>!x.done), done = items.filter(x=>x.done).sort((a,b)=>(b.geprint||'').localeCompare(a.geprint||''));
-  list.innerHTML = act.length ? '' : '<div class="empty-state">De wachtrij is leeg. Typ hierboven wat je wilt printen.</div>';
-  act.forEach((it,i)=>printRow(it, i+1, list));
-  const wrap = document.getElementById('printDoneWrap'), dl = document.getElementById('printDoneList'), tg = document.getElementById('printDoneToggle');
-  wrap.style.display = done.length ? 'block' : 'none';
-  const open = dl.style.display !== 'none';
-  tg.textContent = (open?'▾':'▸') + ` Geprint (${done.length})`;
-  dl.innerHTML = ''; done.forEach(it=>printRow(it, 0, dl));
-  document.getElementById('printClearDoneBtn').style.display = open && done.length ? 'inline-block' : 'none';
-}
-document.getElementById('printDoneToggle').addEventListener('click', ()=>{
-  const dl = document.getElementById('printDoneList'); dl.style.display = dl.style.display==='none' ? 'block' : 'none'; renderPrint();
-});
-document.getElementById('printClearDoneBtn').addEventListener('click', ()=>{
-  const done = printItems.filter(x=>x.done); if(!done.length) return;
-  if(!confirm(`${done.length} geprinte item(s) definitief wissen?`)) return;
-  done.forEach(x=>remove(ref(db, hhPath+'/todos/'+PRINT_OWNER+'/print/'+x.id)));
-});
-wireAddBar('printAddForm', 'printInput', 'printAddBtn', (val)=>{
-  const act = printItems.filter(x=>!x.done);
-  const order = act.length ? Math.max(...act.map(x=>x.order??0)) + 1000 : 0;   // nieuw = achteraan in de rij
-  if(!printRef) return false;
-  push(printRef, { tekst: val, order, done:false }).catch(err=>{ console.error(err); alert('Bewaren lukte niet: de databaseregels laten de printwachtrij nog niet toe.'); });
-});
 
 // ---------- back-up ----------
 const BACKUP_PATHS = ['calendarEvents','budgetEntries','budgetGoals','contracts','shoppingList','sharedTodo','claudeAnalyse','todos','vasteTaken','lijstVast','meta','weekmenu','boek','boekFoto','huis/klussen','huis/maten'];
@@ -3057,11 +2977,6 @@ function setupTodoRefs(){
   if(todosRef) return;
   todosRef = ref(db, hhPath + '/todos/' + owner + '/items');
   todosUnsub = onValue(todosRef, snap=>{ todoItems = snapToArray(snap.val()); renderTodos(); });
-  if(owner===PRINT_OWNER && !printRef){
-    printRef = ref(db, hhPath + '/todos/' + owner + '/print');
-    printUnsub = onValue(printRef, snap=>{ printItems = snapToArray(snap.val()); printDenied = false; renderPrint(); }, ()=>{ printDenied = true; renderPrint(); });
-  }
-  const pc = document.getElementById('printCard'); if(pc) pc.style.display = owner===PRINT_OWNER ? 'block' : 'none';
 }
 wireAddBar('todoAddForm', 'todoInput', 'todoAddBtn', (val)=>{
   if(!todosRef) return false;
@@ -3352,7 +3267,7 @@ function renderHomeTodo(){
   head('Samen', shared.length ? `${shared.length} van ${SHARED_TODO_MAX} ›` : 'toevoegen ›');
   if(shared.length) shared.forEach(t=>taskRow(t, 'samen', el, true));
   else el.insertAdjacentHTML('beforeend', '<div class="today-empty">Geen gedeelde taken open.</div>');
-  const due = choresDenied ? [] : chores.filter(choreDue).sort((a,b)=>(a.volgende||'').localeCompare(b.volgende||''));
+  const due = (!TOON_VASTE_TAKEN || choresDenied) ? [] : chores.filter(choreDue).sort((a,b)=>(a.volgende||'').localeCompare(b.volgende||''));
   if(due.length){ head('Vaste taken · aan de beurt', ''); due.forEach(c=>el.appendChild(choreRow(c, false, true))); }
   if(owner && todosRef){
     const today = vandaagIso();
