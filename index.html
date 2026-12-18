@@ -1088,7 +1088,7 @@ function vandaagIso(){ return fmtDate(new Date()); }
 
 // ---------- versie en meldingen ----------
 // De versie staat onder Instellingen: zo is op de iPhone meteen te zien of de nieuwste versie geladen is.
-const APP_VERSIE = 'v18.4 · 7 december 2026';
+const APP_VERSIE = 'v18.5 · 18 december 2026';
 document.getElementById('appVersie').textContent = 'Gezinshub ' + APP_VERSIE;
 let toastTimer = null;
 function toast(msg, isErr, undo){
@@ -1576,6 +1576,7 @@ function renderHomeAlert(){
 // {tekst, elke (dagen), volgende, laatst}. Afvinken = gedaan: de volgende datum schuift op. Tik op de tekst = aanpassen.
 const EVERY_LABEL = {1:'elke dag', 7:'elke week', 14:'om de 2 weken', 30:'elke maand', 91:'elk kwartaal'};
 const openChores = new Set();
+const TOON_HUIS = false;         // Huisdossier voorlopig verborgen (18/12/2026); true = terug, de gegevens blijven bewaard
 const TOON_VASTE_TAKEN = false;   // voorlopig verborgen (7/12/2026); true = terug, de gegevens blijven bewaard
 document.getElementById('choreCard').style.display = TOON_VASTE_TAKEN ? '' : 'none';
 function choreDue(c){ return !c.volgende || c.volgende <= vandaagIso(); }
@@ -4305,7 +4306,7 @@ function huisDatum(iso){ const m = /^(\d{4})-(\d\d)-(\d\d)/.exec(iso||''); retur
 function huisKamerNaam(id){ const r = huisOk() && huisPlan.ruimtes[id]; return r ? r.naam.split(/ [+\/] /)[0] : ''; }
 function renderHuis(){
   const knop = document.getElementById('navHuis'); if(!knop) return;
-  if(!huisOk()){ knop.style.display = 'none'; if(huisPaneelOpen()) showPanel('home'); return; }
+  if(!TOON_HUIS || !huisOk()){ knop.style.display = 'none'; if(huisPaneelOpen()) showPanel('home'); return; }
   knop.style.display = '';
   setBadge('navBadgeHuis', huisKlussen.filter(k=>!k.done).length);
   if(huisPaneelOpen()) renderHuisPaneel();
