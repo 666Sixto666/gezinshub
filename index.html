@@ -524,6 +524,19 @@
   .menu-ing input{flex:1;min-width:0;padding:9px 11px;border-radius:10px;font-size:15px;}
   .menu-ing .btn{flex-shrink:0;padding:9px 12px;}
   .menu-ing small{display:block;font-size:11.5px;color:var(--muted);margin-top:4px;}
+  .home-meer{margin:0 0 12px;}
+  .home-meer > summary{list-style:none;display:flex;align-items:center;justify-content:space-between;padding:12px 4px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;border-top:1px solid var(--border);}
+  .home-meer > summary::-webkit-details-marker{display:none;}
+  .home-meer[open] > summary .ag-chev{transform:rotate(90deg);}
+  .home-meer > summary .ag-chev{transition:transform .15s;}
+  .snel{margin-top:10px;padding-top:10px;border-top:1px solid var(--border);}
+  .snel input{width:100%;font-size:15px;}
+  .snel-prev{display:flex;align-items:center;gap:10px;margin-top:8px;font-size:13px;}
+  .snel-prev[hidden]{display:none;}
+  .snel-prev span{flex:1;color:var(--text);}
+  .snel-prev .btn{flex:0 0 auto;padding:8px 14px;}
+  .kid-moment{display:flex;gap:8px;margin-bottom:10px;}
+  .kid-moment .btn{flex:1;}
   .home-menu{display:flex;align-items:center;gap:10px;padding:9px 12px;background:var(--accent-light);border-radius:12px;margin:0 0 7px;font-size:13.5px;cursor:pointer;}
   .home-menu .ag-chev{margin-left:auto;}
 
@@ -697,6 +710,10 @@
       <div class="card">
         <h3>Agenda</h3>
         <div id="homeAgenda"></div>
+        <form class="snel" id="snelForm" autocomplete="off">
+          <input type="text" id="snelIn" placeholder="＋ Afspraak, bv. vr 14u tandarts" enterkeyhint="done" aria-label="Afspraak in één regel">
+          <div class="snel-prev" id="snelPrev" hidden><span id="snelTxt"></span><button type="submit" class="btn" id="snelBewaar">Bewaren</button></div>
+        </form>
       </div>
       <div class="card" id="homeNewCard" style="display:none;">
         <h3>Nieuw sinds je vorige bezoek</h3>
@@ -707,6 +724,8 @@
         <h3>Te doen</h3>
         <div id="homeTodo"></div>
       </div>
+      <details class="home-meer" id="homeMeer">
+      <summary><span>Energie, geld en deals</span><span class="ag-chev">›</span></summary>
       <div class="card en-card" id="energieCard" role="button" tabindex="0" style="display:none;">
         <h3>Energie</h3>
         <div id="energieBody"></div>
@@ -721,6 +740,7 @@
         <h3>Deal van de dag<span class="sub" id="dealSub"></span></h3>
         <div id="dealBody"></div>
       </div>
+      </details>
     </section>
     <section id="panel-settings" class="panel">
       <div class="page-head"><div class="d">Instellingen</div><div class="s">Enkel voor dit toestel.</div></div>
@@ -1088,7 +1108,7 @@ function vandaagIso(){ return fmtDate(new Date()); }
 
 // ---------- versie en meldingen ----------
 // De versie staat onder Instellingen: zo is op de iPhone meteen te zien of de nieuwste versie geladen is.
-const APP_VERSIE = 'v18.5 · 18 december 2026';
+const APP_VERSIE = 'v18.6 · 18 december 2026';
 document.getElementById('appVersie').textContent = 'Gezinshub ' + APP_VERSIE;
 let toastTimer = null;
 function toast(msg, isErr, undo){
@@ -1546,6 +1566,83 @@ function leeftijdTekst(m){
   return j + ' jaar' + (r ? ' en ' + r + (r===1 ? ' maand' : ' maanden') : '');
 }
 let kidOffset = 0;
+// --- Afspraak in één regel (v18.6): "vr 14u tandarts Remon" → datum, uur, persoon en titel; eerst een voorbeeld, dan Bewaren.
+const SNEL_DAG = {zo:0,zon:0,zondag:0,ma:1,maa:1,maandag:1,di:2,din:2,dinsdag:2,wo:3,woe:3,woensdag:3,do:4,don:4,donderdag:4,vr:5,vrij:5,vrijdag:5,za:6,zat:6,zaterdag:6};
+const SNEL_MAAND = {jan:1,januari:1,feb:2,februari:2,maa:3,mrt:3,maart:3,apr:4,april:4,mei:5,jun:6,juni:6,jul:7,juli:7,aug:8,augustus:8,sep:9,sept:9,september:9,okt:10,oktober:10,nov:11,november:11,dec:12,december:12};
+function parseSnel(txt, vandaag){
+  const nu = vandaag ? new Date(vandaag+'T00:00:00') : new Date(vandaagIso()+'T00:00:00');
+  let rest = ' ' + (txt||'').trim() + ' ';
+  let datum = null, tijd = '', persoon = 'Wij';
+  const weg = (re)=>{ rest = rest.replace(re, ' '); };
+  const geldig = (j,m,d)=>{ const x = new Date(j, m-1, d); return x.getMonth()===m-1 && x.getDate()===d ? x : null; };
+  let m;
+  // datum: dd/mm(/jj) of dd-mm
+  if(!datum && (m = rest.match(/\s(\d{1,2})[\/\-](\d{1,2})(?:[\/\-](\d{2,4}))?(?=\s)/))){
+    let j = m[3] ? (+m[3] < 100 ? 2000 + +m[3] : +m[3]) : nu.getFullYear();
+    let d = geldig(j, +m[2], +m[1]);
+    if(d && !m[3] && d < nu) d = geldig(j+1, +m[2], +m[1]);
+    if(d){ datum = d; weg(m[0]); }
+  }
+  // datum: 20 dec / 3 januari
+  if(!datum && (m = rest.match(/\s(\d{1,2})\s+([a-z]{3,9})\.?(?=\s)/i)) && SNEL_MAAND[m[2].toLowerCase()]){
+    let d = geldig(nu.getFullYear(), SNEL_MAAND[m[2].toLowerCase()], +m[1]);
+    if(d && d < nu) d = geldig(nu.getFullYear()+1, SNEL_MAAND[m[2].toLowerCase()], +m[1]);
+    if(d){ datum = d; weg(m[0]); }
+  }
+  // vandaag / morgen / overmorgen
+  if(!datum && (m = rest.match(/\s(vandaag|overmorgen|morgen)(?=\s)/i))){
+    const n = {vandaag:0, morgen:1, overmorgen:2}[m[1].toLowerCase()];
+    datum = new Date(nu); datum.setDate(datum.getDate() + n); weg(m[0]);
+  }
+  // weekdag, eventueel 'volgende' ervoor
+  if(!datum && (m = rest.match(/\s((?:volgende|vlg)\s+)?([a-z]{2,9})\.?(?=\s)/gi))){
+    for(const stuk of m){
+      const mm = stuk.match(/\s((?:volgende|vlg)\s+)?([a-z]{2,9})\.?/i);
+      const w = SNEL_DAG[mm[2].toLowerCase()];
+      if(w === undefined) continue;
+      datum = new Date(nu); datum.setDate(datum.getDate() + ((w - nu.getDay() + 7) % 7));
+      rest = rest.replace(stuk, ' '); break;
+    }
+  }
+  // uur: 14u, 14u30, 9h, 14:30, 14.30, eventueel 'om' ervoor
+  if((m = rest.match(/\s(?:om\s+)?(\d{1,2})(?:[u:h.](\d{2})|u|h)(?=\s)/i)) && +m[1] < 24 && (!m[2] || +m[2] < 60)){
+    tijd = String(+m[1]).padStart(2,'0') + ':' + (m[2] || '00'); weg(m[0]);
+  }
+  // persoon: een naam blijft in de titel, 'wij' of 'samen' niet
+  if((m = rest.match(/\s(wij|samen)(?=\s)/i))){ persoon = 'Wij'; weg(m[0]); }
+  else {
+    const p = PERSONS.find(x=>x.key!=='Wij' && new RegExp('\\s' + x.key + '(?=\\s)', 'i').test(rest));
+    if(p) persoon = p.key;
+  }
+  let titel = rest.replace(/\s+/g, ' ').trim().replace(/^(om|op|met)\s+/i, '').replace(/\s+(om|op)$/i, '');
+  titel = titel ? titel.charAt(0).toUpperCase() + titel.slice(1) : '';
+  return { titel, datum: fmtDate(datum || nu), tijd, persoon, datumGeraden: !datum };
+}
+let snelVoorstel = null;
+function snelToon(){
+  const v = document.getElementById('snelIn').value;
+  const prev = document.getElementById('snelPrev');
+  snelVoorstel = v.trim() ? parseSnel(v) : null;
+  if(!snelVoorstel || !snelVoorstel.titel){ prev.hidden = true; return; }
+  const d = new Date(snelVoorstel.datum+'T00:00:00').toLocaleDateString('nl-BE',{weekday:'long', day:'numeric', month:'short'});
+  document.getElementById('snelTxt').innerHTML = `<b>${escapeHtml(snelVoorstel.titel)}</b> · ${escapeHtml(d)}${snelVoorstel.tijd ? ' · ' + snelVoorstel.tijd : ''} · ${escapeHtml(snelVoorstel.persoon)}`;
+  prev.hidden = false;
+}
+document.getElementById('snelIn').addEventListener('input', snelToon);
+document.getElementById('snelForm').addEventListener('submit', (e)=>{
+  e.preventDefault();
+  snelToon();
+  if(!snelVoorstel || !snelVoorstel.titel) return;
+  const v = snelVoorstel;
+  pushMine(eventsRef, { title: v.titel, time: v.tijd, notes: '', person: v.persoon, date: v.datum });
+  document.getElementById('snelIn').value = ''; snelToon(); document.getElementById('snelIn').blur();
+  toast('Afspraak bewaard');
+});
+// Ingeklapt blok onderaan Vandaag: open of dicht onthouden per toestel
+(()=>{ const d = document.getElementById('homeMeer'); if(!d) return;
+  try{ d.open = localStorage.getItem('homeMeerOpen') === '1'; }catch(e){}
+  d.addEventListener('toggle', ()=>{ try{ localStorage.setItem('homeMeerOpen', d.open ? '1' : '0'); }catch(e){} });
+})();
 function renderKid(){
   const card = document.getElementById('homeKidCard'); if(!card) return;
   const k = claudeAnalyse && claudeAnalyse.kind;
@@ -1577,6 +1674,7 @@ function renderHomeAlert(){
 const EVERY_LABEL = {1:'elke dag', 7:'elke week', 14:'om de 2 weken', 30:'elke maand', 91:'elk kwartaal'};
 const openChores = new Set();
 const TOON_HUIS = false;         // Huisdossier voorlopig verborgen (18/12/2026); true = terug, de gegevens blijven bewaard
+const TOON_WEEKMENU = false;     // weekmenu voorlopig verborgen (18/12/2026); true = terug, de gegevens blijven bewaard
 const TOON_VASTE_TAKEN = false;   // voorlopig verborgen (7/12/2026); true = terug, de gegevens blijven bewaard
 document.getElementById('choreCard').style.display = TOON_VASTE_TAKEN ? '' : 'none';
 function choreDue(c){ return !c.volgende || c.volgende <= vandaagIso(); }
@@ -1860,10 +1958,10 @@ function renderHome(){
   }
   let html = vacHomeLine(todayIso) + `<div class="ag-day-head is-today">Vandaag</div>` + (tToday.length ? tToday.map(ev=>agendaItemHtml(ev, true)).join('') : `<div class="today-empty">Niets gepland.</div>`);
   const avond = uur >= 20;
-  const vanavond = !menuDenied && !avond && menuEntry(todayIso).gerecht;
+  const vanavond = TOON_WEEKMENU && !menuDenied && !avond && menuEntry(todayIso).gerecht;
   if(vanavond) html += `<div class="home-menu" data-menu="1">🍽️ <span>Vanavond: <b>${escapeHtml(vanavond)}</b></span><span class="ag-chev">›</span></div>`;
   html += `<div class="ag-day-head">Morgen · ${new Date(tomorrowIso+'T00:00:00').toLocaleDateString('nl-BE',{weekday:'long', day:'numeric', month:'short'})}</div>` + (tTomorrow.length ? tTomorrow.map(ev=>agendaItemHtml(ev, true)).join('') : `<div class="today-empty">Niets gepland.</div>`);
-  const morgenEten = !menuDenied && avond && menuEntry(tomorrowIso).gerecht;
+  const morgenEten = TOON_WEEKMENU && !menuDenied && avond && menuEntry(tomorrowIso).gerecht;
   if(morgenEten) html += `<div class="home-menu" data-menu="1">🍽️ <span>Morgen eten we: <b>${escapeHtml(morgenEten)}</b></span><span class="ag-chev">›</span></div>`;
   // de rest van de week, compact
   const later = [];
@@ -2182,6 +2280,19 @@ document.getElementById('importInput').addEventListener('change', async (e)=>{
       }
       if(n) analyseMsg += `\nAfvalkalender: ${n} ophaling${n>1?'en':''} toegevoegd ✓`;
     };
+    // herinneringen (optioneel, v18.6): [{datum, soort, tekst}] die Tom of Kimberly eerst goedkeurde -> Boek, zonder dubbels
+    const importBoek = async ()=>{
+      const list = Array.isArray(data.boek) ? data.boek : [];
+      if(!list.length || boekDenied) return;
+      let n = 0;
+      for(const x of list){
+        if(!x || !/^\d{4}-\d{2}-\d{2}$/.test(x.datum||'') || !['moment','uitspraak','mijlpaal'].includes(x.soort) || !x.tekst) continue;
+        const tekst = String(x.tekst).slice(0, 1000);
+        if(boek.some(b=>b.datum===x.datum && b.tekst===tekst)) continue;
+        await pushMine(boekRef, { datum:x.datum, soort:x.soort, tekst, wie: owner || 'Wij' }); n++;
+      }
+      if(n) analyseMsg += `\nBoek: ${n} herinnering${n>1?'en':''} toegevoegd ✓`;
+    };
     // analyse + tips van Claude (optioneel in het bestand): vervangt de vorige
     let analyseMsg = '';
     const saveAnalyse = async ()=>{
@@ -2190,10 +2301,10 @@ document.getElementById('importInput').addEventListener('change', async (e)=>{
       try{ await set(claudeAnalyseRef, {...JSON.parse(JSON.stringify(data.analyse)), ingeladen: stamp}); lsSet('gezinshub-ownImport', String(stamp)); analyseMsg = '\nAnalyse van Claude bijgewerkt ✓'; }
       catch(err){ console.error(err); analyseMsg = '\n(Analyse van Claude kon niet bewaard worden: ' + (err.message||err) + ')'; }
     };
-    if(fresh.length===0 && patches.length===0){ await saveAnalyse(); await importAfval(); st.textContent = `Alles staat al in de app (${valid.length} registraties) — niets gewijzigd.${analyseMsg}`; e.target.value=''; return; }
+    if(fresh.length===0 && patches.length===0){ await saveAnalyse(); await importAfval(); await importBoek(); st.textContent = `Alles staat al in de app (${valid.length} registraties) — niets gewijzigd.${analyseMsg}`; e.target.value=''; return; }
     const ok = confirm(`${fresh.length} nieuwe registraties toevoegen?\n${skipped} staan al in de app (daarvan worden ${patches.length} aangevuld/herverdeeld).\n\nBestaande registraties worden nooit dubbel aangemaakt.`);
     if(!ok){ st.textContent='Import geannuleerd.'; e.target.value=''; return; }
-    await saveAnalyse(); await importAfval();
+    await saveAnalyse(); await importAfval(); await importBoek();
     let useExtras = true, n = 0;
     for(const x of fresh){
       const obj = { type:x.type, amount:Math.round(x.amount*100)/100, category:x.category, date:x.date, note:(x.note||'').slice(0,80) };
@@ -2978,6 +3089,8 @@ function setupTodoRefs(){
   if(todosRef) return;
   todosRef = ref(db, hhPath + '/todos/' + owner + '/items');
   todosUnsub = onValue(todosRef, snap=>{ todoItems = snapToArray(snap.val()); renderTodos(); });
+  // 18/12/2026: oude categorielijst (met een Sixto-restje) wordt nergens meer gebruikt: één keer weghalen
+  get(ref(db, hhPath+'/todos/'+owner+'/categories')).then(sn=>{ const v = sn.exists() ? sn.val() : null; if(Array.isArray(v) && v.includes('SCG')) remove(ref(db, hhPath+'/todos/'+owner+'/categories')); }).catch(()=>{});
 }
 wireAddBar('todoAddForm', 'todoInput', 'todoAddBtn', (val)=>{
   if(!todosRef) return false;
@@ -3885,6 +3998,7 @@ function boekKaart(){
     delen.push(`<div class="kid-ask"><div class="l">Weekmoment · 5 minuten</div><div class="q">${escapeHtml(weekVraag())}</div><button type="button" class="btn" data-boek-nieuw="1">Opschrijven</button></div>`);
   const jg = boekJarenGeleden();
   if(jg) delen.push(`<div class="kid-ago" data-boek-open="1">📅 <b>${jg.jaren===1?'Een jaar':jg.jaren+' jaar'} geleden:</b> ${escapeHtml(jg.b.tekst.length>70 ? jg.b.tekst.slice(0,68)+'…' : jg.b.tekst)}</div>`);
+  if(owner) delen.push(`<div class="kid-moment"><button type="button" class="btn outline" data-boek-nieuw="1" id="kidMoment">＋ Moment</button></div>`);
   const n = boek.length;
   delen.push(`<div class="kid-boek-link" data-boek-open="1"><span>📖 Boek van ${escapeHtml(kindNaam())}${n?` · ${n} ${n===1?'herinnering':'herinneringen'}`:''}</span><span>›</span></div>`);
   return `<div class="kid-boek">${delen.join('')}</div>`;
@@ -4114,8 +4228,8 @@ function buildMenuRows(){
 }
 function renderMenu(){
   const card = document.getElementById('menuCard'); if(!card) return;
-  card.style.display = menuDenied ? 'none' : 'block';
-  if(menuDenied) return;
+  card.style.display = (menuDenied || !TOON_WEEKMENU) ? 'none' : 'block';
+  if(menuDenied || !TOON_WEEKMENU) return;
   const today = fmtDate(new Date()), wkNow = mondayOf(today);
   let n = 0; for(let i=0;i<7;i++) if(menuEntry(addDays(wkNow, i)).gerecht) n++;
   const vand = menuEntry(today).gerecht;
