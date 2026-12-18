@@ -524,6 +524,8 @@
   .menu-ing input{flex:1;min-width:0;padding:9px 11px;border-radius:10px;font-size:15px;}
   .menu-ing .btn{flex-shrink:0;padding:9px 12px;}
   .menu-ing small{display:block;font-size:11.5px;color:var(--muted);margin-top:4px;}
+  .home-hero .druk{margin-top:6px;font-size:13px;font-weight:600;opacity:.95;}
+  .home-hero .druk[hidden]{display:none;}
   .home-meer{margin:0 0 12px;}
   .home-meer > summary{list-style:none;display:flex;align-items:center;justify-content:space-between;padding:12px 4px;font-size:13px;font-weight:600;color:var(--muted);cursor:pointer;border-top:1px solid var(--border);}
   .home-meer > summary::-webkit-details-marker{display:none;}
@@ -703,6 +705,7 @@
         <div class="hi" id="homeHi"></div>
         <div class="d" id="homeDate"></div>
         <div class="s" id="homeSub"></div>
+        <div class="druk" id="homeDruk" hidden></div>
         <div class="wx" id="homeWx"></div>
         <div class="week-strip" id="homeWeek"></div>
       </div>
@@ -1108,7 +1111,7 @@ function vandaagIso(){ return fmtDate(new Date()); }
 
 // ---------- versie en meldingen ----------
 // De versie staat onder Instellingen: zo is op de iPhone meteen te zien of de nieuwste versie geladen is.
-const APP_VERSIE = 'v18.6 · 18 december 2026';
+const APP_VERSIE = 'v18.7 · 19 december 2026';
 document.getElementById('appVersie').textContent = 'Gezinshub ' + APP_VERSIE;
 let toastTimer = null;
 function toast(msg, isErr, undo){
@@ -1928,6 +1931,18 @@ document.getElementById('homeAgenda').addEventListener('click', (e)=>{
   if(e.target.closest('[data-menu]')){ openMenu(); return; }
   const t = e.target.closest('[data-d]'); if(t) openDay(t.dataset.d);
 });
+function weekDrukte(todayIso){
+  const echtOp = (d)=>eventsOn(d).filter(e=>!isAfval(e)).length;
+  let n = 0; const vrij = [];
+  for(let k=0;k<7;k++){ const d = addDays(todayIso,k), c = echtOp(d); n += c; if(!c && k>0) vrij.push(d); }
+  let tot = 0; for(let k=1;k<=56;k++) tot += echtOp(addDays(todayIso,-k));
+  const gem = tot / 8;
+  const grens = Math.max(6, Math.round(gem * 1.4));
+  // weekenddagen eerst, dan de rest, in volgorde
+  const wkd = (d)=>[0,6].includes(new Date(d+'T00:00:00').getDay());
+  const namen = vrij.sort((a,b)=>(wkd(b)-wkd(a)) || a.localeCompare(b)).map(d=>new Date(d+'T00:00:00').toLocaleDateString('nl-BE',{weekday:'short'}).replace('.',''));
+  return { druk: n >= 6 && n > gem * 1.4, n, gem, grens, vrij: namen };
+}
 function eventsOn(dateStr){ return calEvents.filter(e=>e.date===dateStr).sort((a,b)=>(a.time||'').localeCompare(b.time||'')); }
 function renderHome(){
   const dateEl = document.getElementById('homeDate'); if(!dateEl) return;
@@ -1943,6 +1958,12 @@ function renderHome(){
                nM ? `morgen ${nM}` : '',
                weekN ? `${weekN} deze week` : ''].filter(Boolean);
   document.getElementById('homeSub').textContent = sub.join(' · ');
+  // weekdrukte (v18.7): meer dan 1,4× het eigen gemiddelde van de vorige 8 weken (minstens 6), dan één regel met de dagen zonder afspraak.
+  // Beperkingen: een uitstap van meerdere dagen staat enkel op dag 1; werk en school staan niet in de agenda.
+  const druk = weekDrukte(todayIso);
+  const drukEl = document.getElementById('homeDruk');
+  drukEl.hidden = !druk.druk;
+  if(druk.druk) drukEl.textContent = 'Drukke week · ' + (druk.vrij.length ? 'niets gepland: ' + druk.vrij.slice(0,2).join(', ') : 'elke dag iets gepland');
   // weekstrook: 7 dagen vanaf vandaag, stipjes per persoon, tik = die dag in de kalender
   const wk = document.getElementById('homeWeek');
   if(wk){
@@ -2083,7 +2104,7 @@ document.getElementById('eventForm').addEventListener('submit', (e)=>{
       const d = new Date(startDate);
       if(repeat==='weekly') d.setDate(d.getDate() + 7*i);
       else if(repeat==='biweekly') d.setDate(d.getDate() + 14*i);
-      else if(repeat==='monthly') d.setMonth(d.getMonth() + i);
+      else if(repeat==='monthly'){ const dag = startDate.getDate(); d.setDate(1); d.setMonth(d.getMonth() + i); d.setDate(Math.min(dag, new Date(d.getFullYear(), d.getMonth()+1, 0).getDate())); } // 31/1 + 1 maand = 28/2, niet 3/3
       else if(repeat==='yearly') d.setFullYear(d.getFullYear() + i);
       pushMine(eventsRef, { ...base, date: fmtDate(d), seriesId });
     }
