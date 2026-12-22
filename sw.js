@@ -1,5 +1,5 @@
 // Opent meteen vanaf het toestel, haalt een nieuwe versie op de achtergrond.
-const V = '90189ef634', SCHIL = ['./', 'app.js', 'app.css', 'config.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
+const V = 'dd1efb0da5', SCHIL = ['./', 'app.js', 'app.css', 'config.js', 'manifest.webmanifest', 'icon-180.png', 'icon-512.png'];
 self.addEventListener('install', (e) => e.waitUntil(caches.open('hub2-' + V).then((c) => c.addAll(SCHIL.map((u) => new Request(u, { cache: 'reload' }))))));
 self.addEventListener('activate', (e) => e.waitUntil(caches.keys().then((k) => Promise.all(k.filter((x) => x.startsWith('hub2-') && x !== 'hub2-' + V && x !== 'hub2-los').map((x) => caches.delete(x)))).then(() => self.clients.claim())));
 self.addEventListener('message', (e) => { if (e.data === 'neem over') self.skipWaiting(); });
