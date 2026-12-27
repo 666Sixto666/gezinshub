@@ -223,10 +223,8 @@
    "naam": "Douwe Egberts, Jacqmotte en L'Or",
    "korting": "-33% vanaf 3",
    "woorden": [
-    "koffie",
     "koffiecapsules",
-    "jacqmotte",
-    "douwe egberts"
+    "jacqmotte"
    ]
   },
   {
@@ -342,12 +340,11 @@
    ]
   },
   {
-   "naam": "Côte d'Or",
+   "naam": "Côte d'Or (niet alle soorten)",
    "korting": "-15% vanaf 2",
    "woorden": [
     "côte d or",
-    "cote d or",
-    "chocolade"
+    "cote d or"
    ]
   },
   {
@@ -362,13 +359,20 @@
  ],
  "reacties": [
   {
-   "naam": "Pampers luiers en luierbroekjes",
-   "korting": "-40% tot -50% vanaf 2",
+   "naam": "Pampers Premium Protection maat 5 en 6",
+   "korting": "-36% tot -39% vanaf 2",
    "woorden": [
     "luiers",
     "luier",
-    "pampers",
-    "luierbroekjes"
+    "pampers"
+   ]
+  },
+  {
+   "naam": "Haribo Starmix",
+   "korting": "-15% vanaf 2",
+   "woorden": [
+    "haribo",
+    "starmix"
    ]
   }
  ]
