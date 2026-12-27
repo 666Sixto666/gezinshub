@@ -18,7 +18,6 @@
    "naam": "Brugge en Nazareth kaas",
    "korting": "-25% vanaf 2, -33% vanaf 3",
    "woorden": [
-    "kaas",
     "brugge",
     "nazareth"
    ]
@@ -27,9 +26,7 @@
    "naam": "Bru water",
    "korting": "-20% vanaf 12",
    "woorden": [
-    "water",
-    "bru",
-    "bruiswater"
+    "bru"
    ]
   },
   {
@@ -50,13 +47,14 @@
    ]
   },
   {
-   "naam": "Président",
+   "naam": "Brie en camembert van Président",
    "korting": "-25% vanaf 2, -33% vanaf 3",
    "woorden": [
     "président",
     "president",
+    "brie",
     "camembert",
-    "brie"
+    "kaas"
    ]
   },
   {
@@ -93,7 +91,6 @@
    "naam": "Fairebel boter ongezouten",
    "korting": "-25% vanaf 2",
    "woorden": [
-    "boter",
     "fairebel"
    ]
   },
@@ -109,8 +106,7 @@
    "naam": "Becel",
    "korting": "-25% vanaf 2",
    "woorden": [
-    "becel",
-    "margarine"
+    "becel"
    ]
   },
   {
