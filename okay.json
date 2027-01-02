@@ -1,370 +1,42 @@
 {
- "van": "2026-12-16",
- "tot": "2026-12-31",
+ "van": "2027-01-02",
+ "tot": "2027-01-05",
  "bron": "okay.be (promo's met Xtra)",
- "gezien": "2026-12-30",
+ "gezien": "2027-01-02",
  "promos": [
   {
-   "naam": "Quaker granola en cruesli",
-   "korting": "-33% vanaf 3",
-   "woorden": [
-    "granola",
-    "muesli",
-    "cruesli",
-    "quaker"
-   ]
-  },
-  {
-   "naam": "Brugge en Nazareth kaas",
-   "korting": "-25% vanaf 2, -33% vanaf 3",
-   "woorden": [
-    "brugge",
-    "nazareth"
-   ]
-  },
-  {
-   "naam": "Bru water",
-   "korting": "-20% vanaf 12",
-   "woorden": [
-    "bru"
-   ]
-  },
-  {
-   "naam": "Philadelphia",
-   "korting": "-25% vanaf 2",
-   "woorden": [
-    "philadelphia",
-    "smeerkaas"
-   ]
-  },
-  {
-   "naam": "Port Salut, Boursin en Maredsous",
-   "korting": "-33% vanaf 3",
-   "woorden": [
-    "port salut",
-    "boursin",
-    "maredsous"
-   ]
-  },
-  {
-   "naam": "Brie en camembert van Président",
-   "korting": "-25% vanaf 2, -33% vanaf 3",
-   "woorden": [
-    "président",
-    "president",
-    "brie",
-    "camembert",
-    "kaas"
-   ]
-  },
-  {
-   "naam": "Galbani",
-   "korting": "-33% vanaf 3",
-   "woorden": [
-    "galbani",
-    "mozzarella",
-    "mascarpone"
-   ]
-  },
-  {
-   "naam": "Old Amsterdam blok",
-   "korting": "-20%",
-   "woorden": [
-    "old amsterdam"
-   ]
-  },
-  {
-   "naam": "Entremont raclette",
-   "korting": "-25% vanaf 2",
-   "woorden": [
-    "raclette"
-   ]
-  },
-  {
-   "naam": "Campina",
-   "korting": "-25% vanaf 2, -30% vanaf 4",
-   "woorden": [
-    "campina"
-   ]
-  },
-  {
-   "naam": "Fairebel boter ongezouten",
-   "korting": "-25% vanaf 2",
-   "woorden": [
-    "fairebel"
-   ]
-  },
-  {
-   "naam": "Solo",
-   "korting": "-50% vanaf 2",
-   "woorden": [
-    "solo",
-    "bakboter"
-   ]
-  },
-  {
-   "naam": "Becel",
-   "korting": "-25% vanaf 2",
-   "woorden": [
-    "becel"
-   ]
-  },
-  {
-   "naam": "Casa Milo pasta",
+   "naam": "Lucky Pop lolly's",
    "korting": "-50% vanaf 4",
    "woorden": [
-    "casa milo",
-    "verse pasta"
-   ]
-  },
-  {
-   "naam": "Knorr",
-   "korting": "-33% vanaf 3",
-   "woorden": [
-    "knorr"
-   ]
-  },
-  {
-   "naam": "Devos Lemmens",
-   "korting": "-25% vanaf 4",
-   "woorden": [
-    "devos lemmens",
-    "mayonaise",
-    "ketchup"
-   ]
-  },
-  {
-   "naam": "La William andalouse",
-   "korting": "-25% vanaf 2",
-   "woorden": [
-    "la william",
-    "andalouse"
-   ]
-  },
-  {
-   "naam": "Ducros kruiden",
-   "korting": "-20% vanaf 2",
-   "woorden": [
-    "ducros",
-    "kruiden"
-   ]
-  },
-  {
-   "naam": "Santa Maria",
-   "korting": "-20% vanaf 2",
-   "woorden": [
-    "santa maria",
-    "wraps",
-    "tacos"
-   ]
-  },
-  {
-   "naam": "Maizena",
-   "korting": "-20% vanaf 2",
-   "woorden": [
-    "maizena"
-   ]
-  },
-  {
-   "naam": "Belviva",
-   "korting": "-25% vanaf 2",
-   "woorden": [
-    "belviva"
-   ]
-  },
-  {
-   "naam": "The Potato Chef aardappelkroketten",
-   "korting": "-50% vanaf 2",
-   "woorden": [
-    "kroketten",
-    "aardappelkroketten"
-   ]
-  },
-  {
-   "naam": "The Potato Chef verse frieten",
-   "korting": "-20% vanaf 2",
-   "woorden": [
-    "verse frieten",
-    "frieten"
-   ]
-  },
-  {
-   "naam": "Florette",
-   "korting": "-25% vanaf 2, -30% vanaf 3",
-   "woorden": [
-    "florette",
-    "gemengde sla"
-   ]
-  },
-  {
-   "naam": "Herta",
-   "korting": "-25% vanaf 2",
-   "woorden": [
-    "herta",
-    "knacki"
-   ]
-  },
-  {
-   "naam": "Zwan",
-   "korting": "-25% vanaf 4",
-   "woorden": [
-    "zwan"
-   ]
-  },
-  {
-   "naam": "Heks'nkaas",
-   "korting": "-50% vanaf 2",
-   "woorden": [
-    "heksenkaas",
-    "heks nkaas"
-   ]
-  },
-  {
-   "naam": "Douwe Egberts, Jacqmotte en L'Or",
-   "korting": "-33% vanaf 3",
-   "woorden": [
-    "koffiecapsules",
-    "jacqmotte"
-   ]
-  },
-  {
-   "naam": "Rombouts",
-   "korting": "-25% vanaf 4",
-   "woorden": [
-    "rombouts"
-   ]
-  },
-  {
-   "naam": "Yogi Tea",
-   "korting": "-33% vanaf 3",
-   "woorden": [
-    "thee",
-    "yogi tea"
-   ]
-  },
-  {
-   "naam": "Lipton",
-   "korting": "-15% vanaf 2, -25% vanaf 4",
-   "woorden": [
-    "lipton",
-    "ice tea"
-   ]
-  },
-  {
-   "naam": "Coca-Cola",
-   "korting": "-20% vanaf 12",
-   "woorden": [
-    "cola",
-    "coca cola"
-   ]
-  },
-  {
-   "naam": "Fanta en Sprite",
-   "korting": "-20% vanaf 8",
-   "woorden": [
-    "fanta",
-    "sprite"
-   ]
-  },
-  {
-   "naam": "Schweppes en Oasis",
-   "korting": "-25% vanaf 3",
-   "woorden": [
-    "schweppes",
-    "oasis",
-    "tonic"
-   ]
-  },
-  {
-   "naam": "Minute Maid",
-   "korting": "-17% vanaf 6, -25% vanaf 12",
-   "woorden": [
-    "minute maid",
-    "fruitsap",
-    "appelsiensap"
-   ]
-  },
-  {
-   "naam": "Lay's Max",
-   "korting": "-50% vanaf 4",
-   "woorden": [
-    "chips",
-    "lays",
-    "lay s"
-   ]
-  },
-  {
-   "naam": "Croky",
-   "korting": "-25% vanaf 4",
-   "woorden": [
-    "croky"
-   ]
-  },
-  {
-   "naam": "Duyvis Crac-A-Nut",
-   "korting": "-50% vanaf 4",
-   "woorden": [
-    "duyvis",
-    "borrelnootjes"
-   ]
-  },
-  {
-   "naam": "LU Tuc",
-   "korting": "-33% vanaf 3",
-   "woorden": [
-    "tuc"
-   ]
-  },
-  {
-   "naam": "LU koekjes",
-   "korting": "-25% vanaf 3",
-   "woorden": [
-    "koekjes",
-    "petit beurre",
-    "bastogne"
-   ]
-  },
-  {
-   "naam": "Meli honingwafels",
-   "korting": "-25% vanaf 2",
-   "woorden": [
-    "honingwafels"
-   ]
-  },
-  {
-   "naam": "Meli honing",
-   "korting": "-50% vanaf 2",
-   "woorden": [
-    "honing",
-    "meli"
-   ]
-  },
-  {
-   "naam": "Côte d'Or (niet alle soorten)",
-   "korting": "-15% vanaf 2",
-   "woorden": [
-    "côte d or",
-    "cote d or"
-   ]
-  },
-  {
-   "naam": "Schwarzkopf en Syoss",
-   "korting": "-25% vanaf 3, -30% vanaf 4",
-   "woorden": [
-    "shampoo",
-    "schwarzkopf",
-    "syoss"
+    "lucky pop"
    ]
   }
  ],
  "reacties": [
   {
    "naam": "Pampers Premium Protection maat 6",
-   "korting": "-39% vanaf 2",
+   "korting": "-30% vanaf 2",
    "woorden": [
     "luiers",
     "luier",
     "pampers"
+   ]
+  },
+  {
+   "naam": "Président brie 200 g",
+   "korting": "-30% vanaf 3",
+   "woorden": [
+    "président",
+    "president",
+    "brie",
+    "kaas"
+   ]
+  },
+  {
+   "naam": "Oatly Haverdrink Barista",
+   "korting": "-25% vanaf 2",
+   "woorden": [
+    "oatly"
    ]
   }
  ]
